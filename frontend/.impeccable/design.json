@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-19T04:30:00+07:00",
+  "title": "Design System: Space Twin",
+  "extensions": {
+    "colorMeta": {
+      "void": { "role": "neutral", "displayName": "Void", "canonical": "#08090a", "tonalRamp": ["#08090a", "#111214", "#1c1e22", "#2a2c31", "#3a3d44", "#6e737a", "#8b9098", "#ececee"] },
+      "film": { "role": "neutral", "displayName": "Film", "canonical": "#0c0d0f", "tonalRamp": ["#0c0d0f", "#111214", "#191b1f", "#1c1e22", "#2a2c31", "#3a3e46", "#6e737a", "#d4d7de"] },
+      "overlay": { "role": "neutral", "displayName": "Overlay glass", "canonical": "rgba(16, 17, 19, 0.88)", "tonalRamp": ["#101113", "#111214", "#1c1e22", "#2a2c31", "#6e737a", "#8b9098", "#c5c7cc", "#ececee"] },
+      "sheet": { "role": "neutral", "displayName": "Sheet", "canonical": "#111214", "tonalRamp": ["#08090a", "#111214", "#1c1e22", "#2a2c31", "#6e737a", "#8a8f98", "#c5c7cc", "#ececee"] },
+      "field": { "role": "neutral", "displayName": "Field", "canonical": "#0c0d0e", "tonalRamp": ["#0c0d0e", "#111214", "#1c1e22", "#2a2c31", "#6e737a", "#8b9098", "#c5c7cc", "#ececee"] },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#ececee", "tonalRamp": ["#08090a", "#2a2c31", "#6e737a", "#8b9098", "#c5c7cc", "#d4d7de", "#ececee", "#ffffff"] },
+      "mute": { "role": "neutral", "displayName": "Mute", "canonical": "#8b9098", "tonalRamp": ["#3a3d44", "#6e737a", "#8a8f98", "#8b9098", "#c5c7cc", "#d4d7de", "#ececee", "#ffffff"] },
+      "quiet": { "role": "neutral", "displayName": "Quiet", "canonical": "#6e737a", "tonalRamp": ["#3a3d44", "#6e737a", "#8b9098", "#c5c7cc", "#d4d7de", "#ececee", "#f4f4f5", "#ffffff"] },
+      "hairline": { "role": "neutral", "displayName": "Hairline", "canonical": "rgba(255, 255, 255, 0.08)", "tonalRamp": ["rgba(255,255,255,0.04)", "rgba(255,255,255,0.06)", "rgba(255,255,255,0.08)", "rgba(255,255,255,0.1)", "rgba(255,255,255,0.14)", "rgba(255,255,255,0.2)", "rgba(255,255,255,0.35)", "rgba(255,255,255,0.55)"] },
+      "hairline-strong": { "role": "neutral", "displayName": "Hairline strong", "canonical": "rgba(255, 255, 255, 0.1)", "tonalRamp": ["rgba(255,255,255,0.06)", "rgba(255,255,255,0.08)", "rgba(255,255,255,0.1)", "rgba(255,255,255,0.14)", "rgba(255,255,255,0.2)", "rgba(255,255,255,0.28)", "rgba(255,255,255,0.4)", "rgba(255,255,255,0.55)"] },
+      "cta": { "role": "primary", "displayName": "White control", "canonical": "#ffffff", "tonalRamp": ["#6e737a", "#8b9098", "#c5c7cc", "#d4d7de", "#ececee", "#f4f4f5", "#fafafa", "#ffffff"] },
+      "cta-ink": { "role": "primary", "displayName": "CTA ink", "canonical": "#0b0c0d", "tonalRamp": ["#0b0c0d", "#111214", "#1c1e22", "#2a2c31", "#6e737a", "#8b9098", "#c5c7cc", "#ececee"] },
+      "row-active": { "role": "neutral", "displayName": "Row active", "canonical": "#1c1e22", "tonalRamp": ["#111214", "#191b1f", "#1c1e22", "#2a2c31", "#3a3d44", "#6e737a", "#8b9098", "#ececee"] },
+      "dim": { "role": "neutral", "displayName": "Scrim", "canonical": "rgba(0, 0, 0, 0.55)", "tonalRamp": ["rgba(0,0,0,0.2)", "rgba(0,0,0,0.35)", "rgba(0,0,0,0.45)", "rgba(0,0,0,0.55)", "rgba(0,0,0,0.65)", "rgba(0,0,0,0.75)", "rgba(0,0,0,0.85)", "rgba(0,0,0,0.92)"] },
+      "occ-hi-fill": { "role": "secondary", "displayName": "Occupancy high fill", "canonical": "#24305c", "tonalRamp": ["#14182e", "#1d2233", "#24305c", "#2c3a72", "#3d4566", "#5e6ad2", "#8b93e0", "#c5c9f0"] },
+      "occ-hi-stroke": { "role": "secondary", "displayName": "Occupancy high stroke", "canonical": "#5e6ad2", "tonalRamp": ["#24305c", "#3d4566", "#5e6ad2", "#7a84db", "#8b93e0", "#a8adf0", "#c5c9f0", "#e8e9fa"] },
+      "occ-mid-fill": { "role": "neutral", "displayName": "Occupancy mid fill", "canonical": "#1d2233", "tonalRamp": ["#14161a", "#191b1f", "#1d2233", "#24305c", "#3d4566", "#6e737a", "#8b9098", "#d4d7de"] },
+      "occ-mid-stroke": { "role": "neutral", "displayName": "Occupancy mid stroke", "canonical": "#3d4566", "tonalRamp": ["#1d2233", "#24305c", "#3d4566", "#5e6ad2", "#6e737a", "#8b9098", "#c5c7cc", "#ececee"] },
+      "occ-lo-fill": { "role": "neutral", "displayName": "Occupancy low fill", "canonical": "#191b1f", "tonalRamp": ["#08090a", "#14161a", "#191b1f", "#1c1e22", "#2a2c31", "#3a3d44", "#6e737a", "#8b9098"] },
+      "vacant-stroke": { "role": "neutral", "displayName": "Vacant stroke", "canonical": "#3a3d44", "tonalRamp": ["#191b1f", "#2a2c31", "#3a3d44", "#4a4d54", "#6e737a", "#8b9098", "#c5c7cc", "#ececee"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Hero headline only." },
+      "headline": { "displayName": "Headline", "purpose": "Invite sheet titles." },
+      "title": { "displayName": "Title", "purpose": "Selected unit name and proof quote family." },
+      "body": { "displayName": "Body", "purpose": "Proof list and supporting copy." },
+      "label": { "displayName": "Label", "purpose": "Chrome, captions, brand mark, buttons." }
+    },
+    "shadows": [
+      { "name": "film-stage", "value": "0 40px 80px rgba(0, 0, 0, 0.45)", "purpose": "Only large shadow; windowed demo stage." }
+    ],
+    "motion": [
+      { "name": "row", "value": "180ms ease", "purpose": "List row background, unit opacity, label fade." },
+      { "name": "still-filter", "value": "400ms ease", "purpose": "PDF grayscale to live still." },
+      { "name": "pulse", "value": "1.2s ease infinite", "purpose": "Selected room live beat; stroke to white at 50%." }
+    ],
+    "breakpoints": [
+      { "name": "film-stack", "value": "800px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "White filled control; the only loud chrome.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Request access</button>",
+      "css": ".ds-btn-primary { height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: #fff; color: #0b0c0d; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; } .ds-btn-primary:hover { filter: brightness(0.96); } .ds-btn-primary:focus-visible { outline: 2px solid #ececee; outline-offset: 3px; }"
+    },
+    {
+      "name": "Text Button",
+      "kind": "button",
+      "refersTo": "button-text",
+      "description": "Mute dismiss; no border.",
+      "html": "<button class=\"ds-btn-text\" type=\"button\">Close</button>",
+      "css": ".ds-btn-text { margin-top: 10px; border: 0; background: none; color: #8a8f98; cursor: pointer; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 14px; } .ds-btn-text:hover { color: #ececee; } .ds-btn-text:focus-visible { outline: 2px solid #ececee; outline-offset: 3px; }"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Invite form field on near-black.",
+      "html": "<input class=\"ds-input\" type=\"email\" placeholder=\"Work email\" />",
+      "css": ".ds-input { height: 40px; width: 100%; box-sizing: border-box; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: #0c0d0e; color: #ececee; padding: 0 12px; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 14px; } .ds-input::placeholder { color: #6e737a; } .ds-input:focus-visible { outline: none; border-color: rgba(255,255,255,0.28); }"
+    },
+    {
+      "name": "Invite sheet",
+      "kind": "card",
+      "refersTo": "card-sheet",
+      "description": "Gated access card over 55% scrim.",
+      "html": "<div class=\"ds-sheet\"><h2 class=\"ds-sheet-title\">Invite only</h2><p class=\"ds-sheet-copy\">Engine stays off this site.</p></div>",
+      "css": ".ds-sheet { width: min(400px, calc(100vw - 32px)); padding: 24px; border-radius: 12px; background: #111214; border: 1px solid rgba(255,255,255,0.08); color: #ececee; font-family: Inter, ui-sans-serif, system-ui, sans-serif; } .ds-sheet-title { margin: 0; font-size: 26px; letter-spacing: -0.05em; font-weight: 500; } .ds-sheet-copy { color: #8a8f98; font-size: 14px; }"
+    },
+    {
+      "name": "Film stage",
+      "kind": "custom",
+      "refersTo": "film-stage",
+      "description": "Windowed product still; only large shadow.",
+      "html": "<div class=\"ds-film\"><div class=\"ds-chrome\"><i></i><i></i><i></i><span>Space Twin</span></div><p class=\"ds-caption\">Twin live · Sephora</p></div>",
+      "css": ".ds-film { position: relative; min-height: 220px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; background: #0c0d0f; box-shadow: 0 40px 80px rgba(0,0,0,0.45); color: #6e737a; font-family: Inter, ui-sans-serif, system-ui, sans-serif; } .ds-chrome { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px; } .ds-chrome i { width: 8px; height: 8px; border-radius: 50%; background: #2a2c31; } .ds-caption { margin: 16px; color: #8b9098; font-size: 12px; text-align: center; }"
+    },
+    {
+      "name": "Overlay panel",
+      "kind": "card",
+      "refersTo": "overlay-panel",
+      "description": "Glass list/detail over the plan.",
+      "html": "<aside class=\"ds-overlay\"><button class=\"ds-row ds-row-on\" type=\"button\"><strong>Sephora</strong><em>91%</em></button><button class=\"ds-row\" type=\"button\"><strong>Zara</strong><em>74%</em></button></aside>",
+      "css": ".ds-overlay { width: 200px; padding: 10px; border-radius: 10px; background: rgba(16,17,19,0.88); border: 1px solid rgba(255,255,255,0.08); backdrop-filter: blur(10px); color: #ececee; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 13px; } .ds-row { display: flex; justify-content: space-between; width: 100%; padding: 8px; border: 0; border-radius: 6px; background: none; color: inherit; cursor: pointer; font: inherit; } .ds-row-on { background: #1c1e22; } .ds-row em { color: #6e737a; font-style: normal; font-variant-numeric: tabular-nums; } .ds-row:focus-visible { outline: 2px solid #ececee; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Floorplan Film",
+    "overview": "The public surface is a still that becomes a living twin: a near-black page, a windowed stage, overlays that read like glass, and a plan that wakes from grayscale PDF into labeled rooms. Personality is quiet and dense. One typeface (Inter). The only loud control is a white filled button. Apple is the material reference — hairlines, blur, continuous corners — not San Francisco, not system blue as brand.\n\nThis is not colorful SaaS, not a fake 3D building, not a stock office hero. Occupancy indigo lives on the map as data ink. Brand ink is white on void.",
+    "keyCharacteristics": [
+      "Near-black void; the film is the product shot",
+      "Inter 400/500/600 only",
+      "White solid control; mute tertiary text",
+      "Hairline light borders and 10px overlay blur",
+      "Room color encodes occupancy, not brand"
+    ],
+    "rules": [
+      { "name": "The Map-Is-Not-Brand Rule", "body": "Indigo, mid-navy, vacant dash — those are floor states. Do not use them on buttons, logos, or marketing chrome.", "section": "colors" },
+      { "name": "The One White Rule", "body": "Filled controls are white. Do not introduce a second filled accent on marketing chrome.", "section": "colors" },
+      { "name": "The Single-Cut Rule", "body": "Do not add a second family. Do not switch to SF Pro.", "section": "typography" },
+      { "name": "The Glass-Not-Lift Rule", "body": "If it needs to feel above the plan, use blur + hairline, not a second shadow.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep the film as the first artifact; chrome recedes.",
+      "Do dim non-selected rooms (~0.35) after labels land.",
+      "Do use white only for the primary filled control.",
+      "Do borrow Apple hairlines, blur, and 8–14px radii; keep Inter.",
+      "Do treat occupancy indigo as map data."
+    ],
+    "donts": [
+      "Don't add SF Pro, New York, or a display serif.",
+      "Don't paint marketing chrome with occupancy indigo.",
+      "Don't invent customer logos, 3D towers, or stock offices.",
+      "Don't lift buttons with shadows.",
+      "Don't introduce a second filled brand color."
+    ]
+  }
+}

@@ -1,7 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
-import Upload from "../views/Upload.vue";
-import SpaceTwin from "../views/SpaceTwin.vue";
-import TestCrop from "../components/TestCrop.vue";
+import Landing from "../views/Landing.vue";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -9,17 +7,11 @@ const router = createRouter({
     {
       path: "/",
       name: "home",
-      component: SpaceTwin,
+      component: Landing,
     },
     {
-      path: "/test",
-      name: "test",
-      component: TestCrop,
-    },
-    {
-      path: "/upload",
-      name: "upload",
-      component: Upload,
+      path: "/:pathMatch(.*)*",
+      redirect: "/",
     },
   ],
 });
