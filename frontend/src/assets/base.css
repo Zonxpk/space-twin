@@ -1,5 +1,16 @@
 /* color palette from <https://github.com/vuejs/theme> */
 :root {
+  /* Space Twin marketing primitives: light editorial surface, map chroma stays data-only. */
+  --st-paper: #ffffff;
+  --st-soft: #f5f5f7;
+  --st-soft-2: #ececf0;
+  --st-ink: #0b0b0f;
+  --st-muted: #6e6e73;
+  --st-quiet: #8a8a91;
+  --st-hairline: rgba(20, 20, 24, 0.1);
+  --st-signal: #5e6ad2;
+  --st-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
   --vt-c-white: #ffffff;
   --vt-c-white-soft: #f8f8f8;
   --vt-c-white-mute: #f2f2f2;
