@@ -3,7 +3,11 @@ import { computed } from "vue";
 
 const props = defineProps({
   mode: { type: String, default: "ready" },
+  interactive: { type: Boolean, default: false },
+  selectedSpace: { type: String, default: "L3-07" },
 });
+
+const isSelected = (spaceId) => !props.interactive ? spaceId === "L3-07" : props.selectedSpace === spaceId;
 
 const modeLabel = computed(() => {
   if (props.mode === "pdf") return "Source floorplan";
@@ -51,17 +55,17 @@ const modeLabel = computed(() => {
           <polygon class="space available" points="410,14 462,14 542,94 542,158 410,158" /><text class="code" x="478" y="112">L3-06</text><text class="space-name" x="478" y="123">Quiet zone</text>
 
           <rect class="space available" x="18" y="196" width="78" height="66" /><text class="code" x="57" y="226">L3-07A</text><text class="space-name" x="57" y="237">Focus pods</text>
-          <rect class="space occupied selected" x="96" y="196" width="76" height="66" /><rect class="select-halo" x="92.5" y="192.5" width="83" height="73" rx="2" /><text class="code" x="134" y="226">L3-07</text><text class="space-name" x="134" y="237">Project room</text>
+          <rect :class="['space', 'occupied', { selected: isSelected('L3-07') }]" x="96" y="196" width="76" height="66" /><rect v-if="isSelected('L3-07')" class="select-halo" x="92.5" y="192.5" width="83" height="73" rx="2" /><text class="code" x="134" y="226">L3-07</text><text class="space-name" x="134" y="237">Project room</text>
           <rect class="space available" x="172" y="196" width="76" height="66" /><text class="code" x="210" y="226">L3-08</text><text class="available-note" x="210" y="237">Available</text>
 
           <rect class="space occupied anchor" x="18" y="262" width="230" height="144" /><text class="anchor-name" x="90" y="288">Team lounge</text><text class="meta" x="90" y="300">L3-09 · shared space</text>
           <path class="fixture-line" d="M26 316h68M26 344h68M26 372h68" />
           <circle v-for="(p, index) in [[132,330],[158,342],[132,360],[186,326],[212,344],[186,366],[216,380],[158,384]]" :key="index" class="seat" :cx="p[0]" :cy="p[1]" r="5" />
 
-          <rect class="space attention" x="296" y="196" width="72" height="72" /><path class="tick" d="M358 196h10v10z" /><text class="code" x="332" y="229">L3-10</text><text class="space-name" x="332" y="240">Ops room</text>
+          <rect :class="['space', 'attention', { selected: isSelected('L3-10') }]" x="296" y="196" width="72" height="72" /><rect v-if="isSelected('L3-10')" class="select-halo" x="292.5" y="192.5" width="79" height="79" rx="2" /><path class="tick" d="M358 196h10v10z" /><text class="code" x="332" y="229">L3-10</text><text class="space-name" x="332" y="240">Ops room</text>
           <rect class="space available" x="296" y="268" width="72" height="68" /><text class="code" x="332" y="299">L3-11</text><text class="space-name" x="332" y="310">Storage</text>
           <rect class="service" x="296" y="336" width="72" height="70" rx="3" /><text class="meta" x="332" y="392">Lift · services</text>
-          <rect class="space occupied" x="368" y="196" width="90" height="72" /><text class="code" x="413" y="229">L3-12</text><text class="space-name" x="413" y="240">Workshop</text>
+          <rect :class="['space', 'occupied', { selected: isSelected('L3-12') }]" x="368" y="196" width="90" height="72" /><rect v-if="isSelected('L3-12')" class="select-halo" x="364.5" y="192.5" width="97" height="79" rx="2" /><text class="code" x="413" y="229">L3-12</text><text class="space-name" x="413" y="240">Workshop</text>
           <rect class="space available" x="458" y="196" width="84" height="72" /><text class="code" x="500" y="229">L3-13</text><text class="space-name" x="500" y="240">Meeting 3B</text>
           <rect class="space occupied anchor" x="368" y="268" width="174" height="138" /><text class="anchor-name" x="455" y="332">Collaboration lab</text><text class="meta" x="455" y="344">L3-14 · 480 sqm</text>
         </g>
@@ -73,7 +77,7 @@ const modeLabel = computed(() => {
         </g>
 
         <g class="entrances"><path class="gate-line" d="M252 406v7M292 406v7M252 413h40M272 419v-4M258 406a10 10 0 0 1 10-10M286 406a10 10 0 0 0-10-10" /><text class="gate" x="272" y="390">MAIN ENTRY</text></g>
-        <g class="selection-tag"><rect class="tag" x="78" y="160" width="112" height="26" rx="5" /><polygon class="tag" points="128,186 140,186 134,193" /><text class="tag-text" x="134" y="171">Project room · L3-07</text><text class="tag-sub" x="134" y="181">6 people · live</text></g>
+        <g v-if="isSelected('L3-07')" class="selection-tag"><rect class="tag" x="78" y="160" width="112" height="26" rx="5" /><polygon class="tag" points="128,186 140,186 134,193" /><text class="tag-text" x="134" y="171">Project room · L3-07</text><text class="tag-sub" x="134" y="181">6 people · live</text></g>
       </svg>
 
       <div v-if="mode === 'pdf'" class="pdf-layer" aria-hidden="true">

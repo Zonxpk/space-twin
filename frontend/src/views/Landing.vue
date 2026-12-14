@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import HotelDemo from "../components/HotelDemo.vue";
 import PlanFigure from "../components/PlanFigure.vue";
 import DetailedFloorplanMock from "../components/DetailedFloorplanMock.vue";
 import SpartialCanvas from "../components/SpartialCanvas.vue";
@@ -47,6 +48,8 @@ const email = ref("");
 const company = ref("");
 const submitted = ref(false);
 const activeDemo = ref("pdf");
+const interactiveDemo = ref(window.location.hash === "#product-theater");
+const demoIndex = ref(0);
 const heroDemo = ref("pdf");
 const reducedMotion = ref(false);
 const beatDir = ref(1);
@@ -91,11 +94,16 @@ function startHeroSequence() {
   }, 1700);
 }
 
-function watchDemo() {
-  activeDemo.value = reducedMotion.value ? "ready" : heroDemo.value;
-  document.querySelector("#product-theater")?.scrollIntoView({
+async function watchDemo() {
+  interactiveDemo.value = true;
+  await nextTick();
+  const demo = document.getElementById("product-theater");
+  demo?.focus({ preventScroll: true });
+  demo?.scrollIntoView({ behavior: reducedMotion.value ? "auto" : "smooth" });
+}
+function finishDemo() {
+  document.getElementById("workspace")?.scrollIntoView({
     behavior: reducedMotion.value ? "auto" : "smooth",
-    block: "start",
   });
 }
 
@@ -245,6 +253,7 @@ onBeforeUnmount(() => {
               Watch the demo
               <span aria-hidden="true">↓</span>
             </button>
+
           </div>
           <p class="hero-note">Invite-only preview · Start from the floorplan you already have</p>
         </div>
@@ -267,7 +276,11 @@ onBeforeUnmount(() => {
         </div>
       </header>
 
-      <section
+      <section v-if="interactiveDemo" id="product-theater" tabindex="-1" aria-label="Space Twin floorplan demo">
+        <HotelDemo embedded :steps="demoSteps" :index="demoIndex"
+          @back="demoIndex--" @next="demoIndex++" @skip="demoIndex = 4" @finish="finishDemo" />
+      </section>
+      <section v-else
         id="product-theater"
         class="theater"
         aria-label="Scripted product demo showing a PDF becoming a live Space Twin"
@@ -535,6 +548,8 @@ onBeforeUnmount(() => {
   color: var(--muted);
 }
 
+
+
 .nav-link {
   padding: 9px 12px;
   font-size: 13px;
@@ -577,6 +592,9 @@ input:focus-visible {
   outline: 3px solid rgba(17, 18, 22, 0.3);
   outline-offset: 3px;
 }
+
+
+.watch:focus-visible { outline:3px solid #3f4fa3; }
 
 .hero {
   display: grid;
@@ -2011,7 +2029,9 @@ form .solid {
 
   .hero-actions {
     justify-content: flex-start;
+    flex-wrap: wrap;
   }
+
 
   .theater {
     padding: 168px 18px 80px;
