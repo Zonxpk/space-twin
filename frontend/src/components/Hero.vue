@@ -37,7 +37,13 @@ h1 { max-width: 9.4em; margin: 0 auto; font-size: clamp(42px, 5.6vw, 80px); line
 .primary:focus-visible, .secondary:focus-visible { outline: 3px solid #2b4dff; outline-offset: 3px; border-radius: 999px; }
 @media (max-width: 1230px) { .hero-note { margin-bottom: 48px; } }
 @media (max-width: 700px) {
-  .hero { padding: 96px 0 48px; }
-  .hero-note { margin-bottom: 24px; }
+  .hero { padding: 100px 0 0; }
+  .hero-copy { padding: 0 var(--phone-gutter); }
+  h1 { font-size: 36px; line-height: 1.1; letter-spacing: -0.035em; }
+  .hero-sub { margin-top: 16px; font-size: 16px; line-height: 1.5; }
+  .hero-actions { flex-direction: column; align-items: stretch; gap: 4px; margin-top: 24px; }
+  .primary { padding: 14px 26px; font-size: 16px; line-height: 22px; text-align: center; }
+  .secondary { min-height: 44px; font-size: 16px; }
+  .hero-note { margin: 2px 0 28px; }
 }
 </style>

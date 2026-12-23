@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { LENSES, buildHunt } from '../src/demo/hunt.js';
+import { LENSES, buildHunt, sharedStart } from '../src/demo/hunt.js';
 
 const samples = await Promise.all(
   ['kanda-riverside', 'orchid-link', 'mango-yard'].map(async (id) =>
@@ -34,4 +34,11 @@ test('lease and rent colours follow the figures', () => {
   assert.equal(shop('G-07').tones.rent, 'step3');
   assert.equal(shop('K-01').tones.rent, 'step1');
   assert.equal(shop('G-05').tones.rent, 'empty');
+});
+
+test('a small plan leaves out the letter most codes share, and only that one', () => {
+  assert.equal(sharedStart(['G-01', 'G-02', 'K-01']), 'G-');
+  assert.equal(sharedStart(['G-01', 'K-01']), '');
+  assert.equal(sharedStart(['Unread label', 'G-01A', 'G-01B']), 'G-');
+  assert.equal(sharedStart(['101', '102']), '');
 });

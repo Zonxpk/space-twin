@@ -71,7 +71,7 @@ const lens = shallowRef(LENSES[0]);
         <div class="lens" role="group" aria-label="Colour the plan by">
           <button v-for="l in LENSES" :key="l.id" type="button" :aria-pressed="lens === l" @click="lens = l">{{ l.name }}</button>
         </div>
-        <ShopPlan :sample="sample" :shops="shops" :halls="halls" :frame="frame" :lens="lens.id" :live="false" />
+        <ShopPlan :sample="sample" :shops="shops" :halls="halls" :frame="frame" :lens="lens.id" :live="false" brief />
         <ul>
           <li v-for="k in lens.key" :key="k.name"><i :class="k.tone" />{{ k.name }}</li>
         </ul>
@@ -134,14 +134,21 @@ h3 { font-size: 23px; line-height: 1.15; font-weight: 620; letter-spacing: -0.02
 @keyframes rise { from { opacity: 0.2; transform: translateY(44px); } }
 @media (max-width: 1180px) and (min-width: 981px) { .months { grid-template-columns: repeat(6, minmax(0, 1fr)); } .months li { min-height: 118px; } .rent :deep(dd) { font-size: 16px; } .rent :deep(.desk) { margin-block: auto; } }
 @media (max-width: 980px) { .lease, .colour, .rent, .past { grid-column: 1 / -1; } }
-@media (max-width: 560px) {
-  .tools { padding: 72px 16px 24px; }
-  .grid { gap: 12px; margin-top: 30px; }
-  .tile { padding: 20px 16px; border-radius: 22px; }
+@media (max-width: 700px) {
+  .tools { padding: var(--phone-above) var(--phone-gutter) 0; }
+  h2 { font: var(--phone-head); letter-spacing: -0.03em; }
+  header p { margin-top: 12px; font-size: 17px; }
+  .grid { gap: 24px; margin-top: 32px; }
+  .tile { padding: 28px 20px; border-radius: 24px; }
+  h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.02em; }
+  .months { gap: 6px 4px; }
+  .lens { margin: 20px 0; }
+  .colour ul { gap: 8px 16px; margin-top: 18px; }
   .months { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .months li { min-height: 124px; }
   .months button, .lens button { min-height: 44px; }
   .rent :deep(dd) { font-size: 16px; }
+  .rent :deep(dl) { grid-template-columns: repeat(3, auto); justify-content: space-between; }
 }
 @media (prefers-reduced-motion: reduce) { .months button { transition: none; } }
 </style>

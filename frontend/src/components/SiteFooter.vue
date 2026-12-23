@@ -21,4 +21,5 @@ a { color: #0b0b0f; text-decoration: none; }
 p a { text-decoration: underline; text-underline-offset: 3px; }
 a:hover { text-decoration: underline; text-underline-offset: 3px; }
 a:focus-visible { outline: 3px solid #4a55b8; outline-offset: 2px; border-radius: 4px; }
+@media (max-width: 700px) { .site-footer { padding-inline: var(--phone-gutter, 24px); } }
 </style>

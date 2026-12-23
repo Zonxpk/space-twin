@@ -65,12 +65,14 @@ The words sit in the centre and the product sits below them. The plan stays flat
 - **Corners move walls, not loose points.** Dragging a corner moves the walls that meet there. They stay square, and the shop next door gives or takes the same strip. The building's outer walls stay put, and a corner that cannot move is a small dot, not a square. `reshape.js` holds the rules. The panel lists every size that changed and the rent at each tenant's current rate. “Put the walls back” or picking another shop returns to the scan.
 - **A split is its own tool.** Shops with room for it have a “Split this shop” button, and the new wall has a handle for mouse, touch and arrow keys. “Join it again” undoes it.
 - **A split shows its assumption.** The tenant keeps the left part at the same rent per sqm. The right part is priced at the middle rate of the other shops, and the panel says so. The amount can be negative.
-- **On a phone the whole plan comes first.** Codes and pins grow as the plan shrinks, and shop names hide when there is no room. A tap zooms in and “Whole plan” goes back.
+- **On a phone the whole plan comes first.** It fits above the browser bar of a 390 by 664 screen. Codes and pins grow as the plan shrinks, shop names hide, and codes drop the letter they share, so G-05 reads 05. The selected shop shows only its outline and the handle of a new wall.
+- **On a phone the corners come up close.** Tapping a shop or “Move the walls” zooms in and shows full codes, areas and corner handles with a 44px touch area. “Whole plan” goes back and keeps the walls that were moved.
+- **On a phone the key sits under the plan as plain text.** The colour switch is left out of the hero, because the colour tile in the small tools has it.
 - **Figures come from `src/demo/hunt.js`.** Never type them in. Say “possibly unbilled”, because only the lease can settle it. Label the cursor “Space Twin”, never an invented person.
 
 ## Story below the hero
 
-`PlanStory.vue` pins one plan and changes it as the text scrolls past: **scan**, **check**, **assign**, **settle**. Four board columns sit under the plan. Cards fly from their shops into the columns at “assign” and move between them at “settle”. All four texts are in the page from the start, so it reads without motion or scripts.
+`PlanStory.vue` pins one plan and changes it as the text scrolls past: **scan**, **check**, **assign**, **settle**. Four board columns sit under the plan. On a phone the columns become four slim rows of a fixed height, so the page never jumps. Cards fly from their shops into the columns at “assign” and move between them at “settle”. All four texts are in the page from the start, so it reads without motion or scripts.
 
 Keep each step near two thirds of a screen tall, so no step leaves an empty screen. Finish with one link to the board over the same soft gradient as the hero.
 
@@ -98,6 +100,16 @@ The board is the last step of `/demo`, and `/demo#board` opens it directly.
 - **An honest log.** Only “Space Twin” and “You” act in it. Made-up starting columns say so, and only real moves carry a time.
 - **On a phone** the history sits inside the open card and below the board. The plan stays on top and the columns become four tabs.
 
+## Phone layout
+
+Up to 700px wide, each screen carries one idea with space around it. The values are set once in `Landing.vue`.
+
+- **One side margin:** 20px (`--phone-gutter`) for text, plans, cards and buttons.
+- **One gap above each section:** 104px (`--phone-above`).
+- **Calm headings:** 36px in the hero and 28px in sections (`--phone-head`), with looser lines than on a desktop.
+- **Main buttons take the full width** and stack.
+- **`/demo` is a workspace** and keeps its own denser phone layout.
+
 ## Colour
 
 - `paper #ffffff` is the page, and `soft #f5f5f7` is the demo workspace.
@@ -107,7 +119,7 @@ The board is the last step of `/demo`, and `/demo#board` opens it directly.
 
 ## Type
 
-Use one stack: Inter first, then system fonts. Use 13px as the smallest text, except plan codes and the four phone columns, which go down to about 11px. Use sentence case for headings and labels.
+Use one stack: Inter first, then system fonts. Use 13px as the smallest text, except small labels on plans and on the calendar and cards, which go down to about 11px. Use sentence case for headings and labels.
 
 ## Motion
 
