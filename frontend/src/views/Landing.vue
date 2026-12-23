@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import SiteFooter from "../components/SiteFooter.vue";
 import PlanFigure from "../components/PlanFigure.vue";
 import DetailedFloorplanMock from "../components/DetailedFloorplanMock.vue";
 import SpartialCanvas from "../components/SpartialCanvas.vue";
@@ -240,13 +241,13 @@ onBeforeUnmount(() => {
             your team already recognizes.
           </p>
           <div class="hero-actions">
-            <button class="solid" type="button" @click="openAccess">Try Space Twin</button>
+            <RouterLink class="solid" to="/demo">Try the demo</RouterLink>
             <button class="watch" type="button" @click="watchDemo">
               Watch the demo
               <span aria-hidden="true">↓</span>
             </button>
           </div>
-          <p class="hero-note">Invite-only preview · Start from the floorplan you already have</p>
+          <p class="hero-note">Three sample malls · No sign-up</p>
         </div>
 
         <div class="hero-visual">
@@ -406,11 +407,7 @@ onBeforeUnmount(() => {
       </section>
     </main>
 
-    <footer class="foot">
-      <a class="brand" href="#top"><span>Space Twin</span></a>
-      <span class="foot-note">A floorplan becomes a shared operational surface.</span>
-      <button class="nav-link" type="button" @click="openAccess">Request access</button>
-    </footer>
+    <SiteFooter />
 
     <aside v-if="accessOpen" class="sheet" role="dialog" aria-modal="true" aria-labelledby="access-title" @click.self="closeAccess">
       <div class="card">
@@ -482,8 +479,7 @@ onBeforeUnmount(() => {
 .hero-actions,
 .demo-status,
 .signal-line,
-.wide-caption,
-.foot {
+.wide-caption {
   display: flex;
   align-items: center;
 }
@@ -542,6 +538,9 @@ onBeforeUnmount(() => {
 }
 
 .solid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 44px;
   padding: 0 20px;
   border-radius: 999px;
@@ -549,6 +548,7 @@ onBeforeUnmount(() => {
   color: #fff;
   font-weight: 620;
   letter-spacing: -0.015em;
+  text-decoration: none;
   transition: transform 180ms ease, background 180ms ease;
 }
 
@@ -1605,25 +1605,6 @@ input:focus-visible {
   background: #ededf0;
 }
 
-.foot {
-  min-height: 92px;
-  max-width: 1380px;
-  margin: 0 auto;
-  padding: 0 30px;
-  justify-content: space-between;
-  gap: 24px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.foot .brand {
-  color: var(--ink);
-}
-
-.foot-note {
-  text-align: center;
-}
-
 .sheet {
   position: fixed;
   z-index: 100;
@@ -2094,16 +2075,6 @@ form .solid {
 
   .orbital-plan {
     width: 120vw;
-  }
-
-  .foot {
-    padding: 24px 20px;
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .foot-note {
-    text-align: left;
   }
 
   .card {

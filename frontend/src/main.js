@@ -1,13 +1,12 @@
 import "./assets/main.css";
 
-import { createApp } from "vue";
+import { createSSRApp } from "vue";
+import { createWebHistory } from "vue-router";
 import { VueQueryPlugin } from "@tanstack/vue-query";
-import App from "./App.vue";
-import router from "./router";
 import VueKonva from "vue-konva";
+import App from "./App.vue";
+import { makeRouter } from "./router";
 
-const app = createApp(App);
-app.use(router);
-app.use(VueKonva);
-app.use(VueQueryPlugin);
-app.mount("#app");
+const router = makeRouter(createWebHistory(import.meta.env.BASE_URL));
+const app = createSSRApp(App).use(router).use(VueKonva).use(VueQueryPlugin);
+router.isReady().then(() => app.mount("#app"));

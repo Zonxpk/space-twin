@@ -28,3 +28,6 @@ Thumbs.db
 frontend/dist/
 backend/tmp/
 backend/bin/
+
+__pycache__/
+pipeline/out/
