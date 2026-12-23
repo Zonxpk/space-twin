@@ -112,7 +112,7 @@ export function frameOf(shops, halls) {
 
 const NARROWEST = 90;
 /** Where a new wall may go. It stays left of any inside corner, so both halves keep a front on the corridor. */
-function wallRange({ polygon, bounds: [x0, , x1] }) {
+export function wallRange({ polygon, bounds: [x0, , x1] }) {
   const corners = polygon.map(([x]) => x).filter((x) => x > x0 + 1 && x < x1 - 1);
   const [low, high] = [x0 + NARROWEST, Math.min(x1 - NARROWEST, ...corners.map((x) => x - NARROWEST * 0.65))];
   return high - low > 40 ? { low, high } : null;
@@ -141,6 +141,8 @@ export function buildHunt(sample, metres) {
       problem: Boolean(issue),
       card: issue ? describeIssue(issue) : shopCard(unit, d),
       money: issue?.monthly ?? 0,
+      /** Rent per sqm that someone pays today. */
+      rate: d.status === "let" ? unit.rows[0].rate : 0,
       billed: unit.polygon.length === 4 && unit.rows.length === 1 ? unit.rows[0].billedArea : null,
       split: d.status === "let" && !issue && wallRange(unit)
         ? { ...wallRange(unit), rate: unit.rows[0].rate, market: middle(rates.filter((u) => u !== unit).map((u) => u.rows[0].rate)), tenant: d.tenant, months: d.months }

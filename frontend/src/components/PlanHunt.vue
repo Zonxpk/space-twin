@@ -5,10 +5,13 @@ import ShopPlan from "./ShopPlan.vue";
 import { LENSES, buildHunt, sqm } from "../demo/hunt.js";
 import { HANDLE_AT, HIT, LENGTH, STRIKE, attract, restBy, restWall, strike } from "../demo/attract.js";
 import { splitShop } from "../demo/split.js";
+import { describeMove, moveCorner, planOf, waysOf } from "../demo/reshape.js";
 
 const props = defineProps({ sample: { type: Object, required: true } });
 
 const { shops, halls, hunt } = buildHunt(props.sample);
+const scanned = planOf(shops, halls);
+const traced = [...shops.map((s) => s.polygon), ...halls];
 /** The largest room that can be split is the one the hero cuts. */
 const room = shops.filter((s) => s.split).sort((a, b) => b.area - a.area)[0];
 const WIDE = [40, 166, 1920, 1120];
@@ -19,6 +22,11 @@ const lens = ref(LENSES[0]);
 const found = reactive(new Set([hunt[0].id]));
 const selected = shallowRef(room);
 const half = ref(null);
+/** The plan with the walls the visitor moved. It lasts until another shop is picked. */
+const moved = shallowRef(null);
+const plan = computed(() => moved.value ?? scanned);
+/** The selected shop with its walls where they are now. */
+const current = computed(() => plan.value.shops.find((s) => s.id === selected.value.id));
 const phase = ref("ready");
 const playing = ref(false);
 /** The new wall: where it is, how much of its line is drawn, and how far the halves are knocked apart. */
@@ -44,14 +52,19 @@ const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matche
 const unread = computed(() => new Set(shops.filter((s) => !s.readable && !found.has(s.id)).map((s) => s.id)));
 const pins = computed(() => (phase.value === "ready" || phase.value === "look" ? hunt.filter((s) => !found.has(s.id)).map((s) => ({ id: s.id, shop: s.id, status: "check" })) : []));
 const allFound = computed(() => found.size === hunt.length);
-const halves = computed(() => (cut.value !== null && drawn.value === 1 ? splitShop(selected.value, cut.value) : null));
+const halves = computed(() => (cut.value !== null && drawn.value === 1 ? splitShop(current.value, cut.value) : null));
 const shown = computed(() => {
-  if (!halves.value) return shops;
+  if (!halves.value) return plan.value.shops;
   const parts = halves.value.parts.map((p, i) => ({ ...p, shift: apart.value * (i ? 1 : -1) }));
-  return [...shops.filter((s) => s !== selected.value), ...parts];
+  return [...plan.value.shops.filter((s) => s !== current.value), ...parts];
 });
-const outlined = computed(() => (halves.value ? shown.value.slice(-2) : [selected.value]));
-const card = computed(() => halves.value?.card ?? selected.value.card);
+const outlined = computed(() => (halves.value ? shown.value.slice(-2) : [current.value]));
+/** The corners of the outlined rooms. Those on the new wall move that wall, and the others move the walls that meet there. */
+const corners = computed(() => outlined.value.map((part) => part.polygon.map(([x, y]) => {
+  const index = current.value.polygon.findIndex((p) => p[0] === x && p[1] === y);
+  return { x, y, index, ways: index < 0 ? "across" : waysOf(plan.value, current.value.id, index) };
+})));
+const card = computed(() => (moved.value ? describeMove(scanned, moved.value, selected.value.id, halves.value) : halves.value?.card ?? selected.value.card));
 const bars = computed(() => {
   if (!card.value.bars) return null;
   const [billed, area] = card.value.bars;
@@ -173,7 +186,7 @@ function place(x) {
 /** Cuts the open shop in two, with the same strike as the self-playing edit. */
 function split() {
   guided.value = false;
-  const { low, high } = selected.value.split;
+  const { low, high } = current.value.split;
   const x = (low + high) / 2;
   if (still()) return place(x);
   const start = performance.now();
@@ -193,22 +206,67 @@ function join() {
   place(null);
 }
 function pull(to) {
-  const { low, high } = selected.value.split;
+  const { low, high } = current.value.split;
   guided.value = false;
   place(clamp(to, low, high));
+}
+let held = null;
+function onCorner(event, { x, y, index }) {
+  event.currentTarget.setPointerCapture(event.pointerId);
+  pulling.value = true;
+  const at = drawingPoint(event);
+  held = { from: plan.value, index, by: [at.x - x, at.y - y], cut: cut.value };
+}
+function onCornerMove(event) {
+  if (!pulling.value || !held) return;
+  const at = drawingPoint(event);
+  reshape(held.from, held.index, [at.x - held.by[0], at.y - held.by[1]], held.cut);
+}
+function letGo() {
+  pulling.value = false;
+  held = null;
+}
+function reshape(from, index, to, wall = cut.value) {
+  if (index < 0) return pull(to[0]);
+  guided.value = false;
+  const changed = moveCorner(scanned, from, selected.value.id, index, to);
+  if (wall !== null) {
+    const { split: range } = changed.shops.find((s) => s.id === selected.value.id);
+    if (!range) return;
+    place(clamp(wall, range.low, range.high));
+  }
+  moved.value = changed;
+}
+function onCornerKey(event, { x, y, index }) {
+  const by = { ArrowRight: [10, 0], ArrowLeft: [-10, 0], ArrowDown: [0, 10], ArrowUp: [0, -10] }[event.key];
+  if (event.key === "Escape") return putBack();
+  if (!by) return;
+  event.preventDefault();
+  event.stopPropagation();
+  reshape(plan.value, index, [x + by[0], y + by[1]]);
+}
+/** Puts the walls back where the scan has them, and keeps a split if there is one. */
+function putBack() {
+  moved.value = null;
+  if (cut.value !== null) pull(cut.value);
+}
+async function undoMove() {
+  putBack();
+  await nextTick();
+  (splitter.value ?? next.value)?.focus({ preventScroll: true });
 }
 let grabbedAt = 0;
 function onGrab(event) {
   event.currentTarget.setPointerCapture(event.pointerId);
   pulling.value = true;
-  grabbedAt = drawingX(event) - cut.value;
+  grabbedAt = drawingPoint(event).x - cut.value;
 }
-function drawingX(event) {
+function drawingPoint(event) {
   const svg = event.currentTarget.ownerSVGElement;
-  return new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse()).x;
+  return new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
 }
 function onPull(event) {
-  if (pulling.value) pull(drawingX(event) - grabbedAt);
+  if (pulling.value) pull(drawingPoint(event).x - grabbedAt);
 }
 function onHandleKey(event) {
   const by = { ArrowRight: 10, ArrowUp: 10, ArrowLeft: -10, ArrowDown: -10 }[event.key];
@@ -219,6 +277,7 @@ function onHandleKey(event) {
   pull(cut.value + by);
 }
 const splitter = ref(null);
+const next = ref(null);
 /** The handle goes away with the wall, so focus moves to the button that brings it back. */
 async function toggleSplit() {
   if (cut.value === null) return split();
@@ -232,17 +291,18 @@ function pick(shop) {
   if (shop.of) return (half.value = shop.id);
   guided.value = false;
   join();
-  selected.value = shop;
+  moved.value = null;
+  selected.value = shops.find((s) => s.id === shop.id);
   if (shop.problem && !found.has(shop.id)) {
     found.add(shop.id);
-    send(shop);
+    send(selected.value);
   }
-  if (narrow.value) show(shop);
+  if (narrow.value) show(selected.value);
 }
 function pickNext() {
-  const next = hunt.find((s) => !found.has(s.id));
-  pick(next);
-  guide.value = next;
+  const shop = hunt.find((s) => !found.has(s.id));
+  pick(shop);
+  guide.value = shop;
   guided.value = true;
 }
 
@@ -276,13 +336,34 @@ onBeforeUnmount(() => {
   <div ref="root" class="hunt" :class="[`is-${phase}`, { playing }]" @pointerdown.capture="stopPlaying" @keydown.capture="stopPlaying">
     <div class="glow" aria-hidden="true" />
     <div ref="sheet" class="sheet">
-      <ShopPlan :sample="sample" :shops="shown" :halls="halls" :frame="frame" :lens="lens.id" :selected="halves ? (half ?? halves.parts[0].id) : selected.id" :unread="unread" :strip="phase === 'ready' ? gap : null" :pins="pins" @pick="pick" @pin="pick(hunt.find((s) => s.id === $event.shop))">
+      <ShopPlan :sample="sample" :shops="shown" :halls="plan.halls" :under="moved ? traced : []" :frame="frame" :lens="lens.id" :selected="halves ? (half ?? halves.parts[0].id) : selected.id" :unread="unread" :strip="phase === 'ready' ? gap : null" :pins="pins" @pick="pick" @pin="pick(hunt.find((s) => s.id === $event.shop))">
         <template #default="{ k }">
           <g v-if="phase === 'ready'" :key="selected.id" class="mark">
-            <g v-for="part in outlined" :key="part.id" class="part">
+            <g v-for="(part, n) in outlined" :key="part.id" class="part">
               <g :style="part.shift ? { transform: `translateX(${part.shift}px)` } : undefined">
                 <polygon class="outline" :points="points(part.polygon)" :stroke-width="8 * k" />
-                <rect v-for="([x, y], i) in part.polygon" :key="i" class="corner" :x="x - (part.of ? 8 : 12) * k" :y="y - (part.of ? 8 : 12) * k" :width="(part.of ? 16 : 24) * k" :height="(part.of ? 16 : 24) * k" :stroke-width="(part.of ? 5 : 6) * k" />
+                <template v-for="(c, i) in corners[n]" :key="i">
+                  <g
+                    v-if="c.ways"
+                    class="pull"
+                    :class="c.ways"
+                    role="button"
+                    tabindex="0"
+                    aria-roledescription="movable corner"
+                    :aria-label="`Corner ${i + 1} of ${part.code}, ${sqm(part.area)}. Move it with the arrow keys.`"
+                    :transform="`translate(${c.x} ${c.y}) scale(${k})`"
+                    @touchstart.prevent
+                    @pointerdown="onCorner($event, c)"
+                    @pointermove="onCornerMove"
+                    @pointerup="letGo"
+                    @pointercancel="letGo"
+                    @keydown="onCornerKey($event, c)"
+                  >
+                    <rect class="reach" x="-38" y="-38" width="76" height="76" />
+                    <rect class="corner" x="-12" y="-12" width="24" height="24" />
+                  </g>
+                  <circle v-else class="fixed" :cx="c.x" :cy="c.y" :r="8 * k" />
+                </template>
               </g>
               <g :transform="`translate(${tagAt(part, k).join(' ')}) scale(${part.of ? Math.min(k, (part.bounds[2] - part.bounds[0] - 16) / 152) : k})`">
                 <g :class="{ land: part.of }">
@@ -292,10 +373,10 @@ onBeforeUnmount(() => {
               </g>
             </g>
             <template v-if="cut !== null">
-              <line v-if="drawn < 1" class="blade" :x1="cut" :x2="cut" :y1="selected.bounds[1]" :y2="selected.bounds[1] + (selected.bounds[3] - selected.bounds[1]) * drawn" :stroke-width="12 * k" />
+              <line v-if="drawn < 1" class="blade" :x1="cut" :x2="cut" :y1="current.bounds[1]" :y2="current.bounds[1] + (current.bounds[3] - current.bounds[1]) * drawn" :stroke-width="12 * k" />
               <g v-else>
-                <g class="sparks" :style="{ transformOrigin: `${cut}px ${(selected.bounds[1] + selected.bounds[3]) / 2}px` }" aria-hidden="true">
-                  <line v-for="i in 10" :key="i" :x1="cut + (i % 2 ? 26 : -26)" :x2="cut + (i % 2 ? 74 : -74)" :y1="selected.bounds[1] + i * 37" :y2="selected.bounds[1] + i * 37 + (i - 5.5) * 5" :stroke-width="9 * k" />
+                <g class="sparks" :style="{ transformOrigin: `${cut}px ${(current.bounds[1] + current.bounds[3]) / 2}px` }" aria-hidden="true">
+                  <line v-for="i in 10" :key="i" :x1="cut + (i % 2 ? 26 : -26)" :x2="cut + (i % 2 ? 74 : -74)" :y1="current.bounds[1] + i * 37" :y2="current.bounds[1] + i * 37 + (i - 5.5) * 5" :stroke-width="9 * k" />
                 </g>
                 <g
                   class="handle"
@@ -303,10 +384,10 @@ onBeforeUnmount(() => {
                   tabindex="0"
                   :aria-label="`Move the new wall in ${selected.code}`"
                   :aria-valuenow="Math.round(cut)"
-                  :aria-valuemin="Math.round(selected.split.low)"
-                  :aria-valuemax="Math.round(selected.split.high)"
+                  :aria-valuemin="Math.round(current.split.low)"
+                  :aria-valuemax="Math.round(current.split.high)"
                   :aria-valuetext="outlined.map((p) => `${p.code} ${sqm(p.area)}`).join(', ')"
-                  :transform="`translate(${cut} ${selected.bounds[1] + (selected.bounds[3] - selected.bounds[1]) * HANDLE_AT}) scale(${k})`"
+                  :transform="`translate(${cut} ${current.bounds[1] + (current.bounds[3] - current.bounds[1]) * HANDLE_AT}) scale(${k})`"
                   @touchstart.prevent
                   @pointerdown="onGrab"
                   @pointermove="onPull"
@@ -341,13 +422,14 @@ onBeforeUnmount(() => {
         <p class="value" :class="{ words: !card.value.startsWith('฿') }">{{ card.value }}</p>
         <p class="note">{{ card.note }}</p>
       </div>
-      <button v-if="selected.split" ref="splitter" class="next cut" type="button" @click="toggleSplit">{{ halves ? "Join it again" : "Split this shop" }}</button>
+      <button v-if="moved" class="next cut" type="button" @click="undoMove">Put the walls back</button>
+      <button v-else-if="selected.split" ref="splitter" class="next cut" type="button" @click="toggleSplit">{{ halves ? "Join it again" : "Split this shop" }}</button>
       <RouterLink v-if="allFound" class="next" to="/demo#board">Settle them on the board</RouterLink>
-      <button v-else class="next" type="button" @click="pickNext">Find the next one</button>
-      <div class="tray" aria-hidden="true">
+      <button v-else ref="next" class="next" type="button" @click="pickNext">Find the next one</button>
+      <div v-if="!moved" class="tray" aria-hidden="true">
         <span v-for="(s, i) in hunt" :key="s.id" :data-slot="i" :class="carded.has(s.id) ? ['full', s.tones[lens.id]] : null">{{ carded.has(s.id) ? s.code : "" }}</span>
       </div>
-      <p class="count">{{ found.size }} of {{ hunt.length }} problems found</p>
+      <p v-if="!moved" class="count">{{ found.size }} of {{ hunt.length }} problems found</p>
     </section>
 
     <div class="glass bar">
@@ -399,7 +481,14 @@ h2, p, dl, dd, ul { margin: 0; padding: 0; }
 .land { animation: land 520ms cubic-bezier(0.2, 1.7, 0.4, 1) 90ms backwards; }
 @keyframes land { from { transform: scale(0); } }
 .ways { fill: none; stroke: var(--blue); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
-.corner { fill: #fff; stroke: var(--blue); }
+.corner { fill: #fff; stroke: var(--blue); stroke-width: 6; }
+.pull { pointer-events: all; touch-action: none; outline: none; }
+.pull.both { cursor: move; }
+.pull.across { cursor: ew-resize; }
+.pull.depth { cursor: ns-resize; }
+.pull:hover .corner { fill: #dfe5ff; }
+.pull:focus-visible .corner { fill: var(--blue); stroke: var(--ink); }
+.fixed { fill: var(--blue); }
 .size { fill: var(--blue); }
 .size-text { fill: #fff; text-anchor: middle; font-size: 29px; font-weight: 600; }
 @keyframes appear { from { opacity: 0; } }
