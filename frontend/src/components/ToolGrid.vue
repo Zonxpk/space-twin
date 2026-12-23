@@ -19,6 +19,8 @@ const toneOf = Object.fromEntries(shops.map((s) => [s.id, s.tones.lease]));
 const calendar = leaseMonths(facts);
 const first = calendar.months.find((m) => m.shops.length).shops[0];
 const picked = shallowRef(first);
+const last = calendar.months.at(-1);
+const period = `${calendar.months[0].name} ${calendar.months[0].year} to ${last.name} ${calendar.months.findLast((m) => m.year).year}`;
 
 const renewal = facts.get(cards.find((c) => c.type === "renew" && !facts.get(c.shop).kiosk).shop);
 
@@ -44,8 +46,9 @@ const lens = shallowRef(LENSES[0]);
       <article class="tile lease">
         <h3>See which leases end next</h3>
         <p>Every shop sits in the month its lease ends.</p>
+        <p class="span" aria-hidden="true">{{ period }}</p>
         <ol class="months">
-          <li v-for="m in calendar.months" :key="m.id" :class="{ none: !m.shops.length }">
+          <li v-for="m in calendar.months" :key="m.id">
             <span>{{ m.name }}<small v-if="m.year">{{ m.year }}</small></span>
             <button v-for="s in m.shops" :key="s.id" type="button" :class="toneOf[s.id]" :aria-pressed="picked === s" @click="picked = s">{{ s.code }}</button>
           </li>
@@ -98,6 +101,7 @@ header p { margin-top: 18px; font-size: 19px; line-height: 1.45; color: #45455a;
 h3 { font-size: 23px; line-height: 1.15; font-weight: 620; letter-spacing: -0.028em; text-wrap: balance; }
 .tile > p { margin-top: 6px; font-size: 15px; line-height: 1.45; color: #45455a; }
 
+.span { display: none; }
 .months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; margin: 24px 0 18px; }
 .months li { display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: 5px; min-height: 136px; padding: 5px 4px; border-radius: 11px; background: #fff; }
 .months span { height: 32px; font-size: 12px; line-height: 1.25; font-weight: 600; text-align: center; color: #55556c; }
@@ -143,13 +147,19 @@ h3 { font-size: 23px; line-height: 1.15; font-weight: 620; letter-spacing: -0.02
   h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.02em; }
   .lens { margin: 20px 0; }
   .colour ul { gap: 8px 16px; margin-top: 18px; }
-  .months { grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 24px 0; }
-  .months li { flex-direction: row; align-items: center; gap: 8px; min-height: 0; padding: 8px 8px 8px 16px; border-radius: 14px; }
-  .months li.none { display: none; }
-  .months span { height: auto; margin-right: auto; font-size: 15px; }
-  .months small { display: inline; margin-left: 5px; font-size: 13px; }
-  .months button { min-width: 60px; font-size: 14px; }
-  .months button, .lens button { min-height: 44px; }
+  .tile > .span { position: relative; display: block; margin-top: 28px; padding: 13px 12px 9px; border-radius: 14px 14px 0 0; background: var(--ink); color: #fff; font-size: 14px; line-height: 1.3; font-weight: 650; text-align: center; }
+  .span::before, .span::after { content: ""; position: absolute; top: -7px; width: 7px; height: 15px; border-radius: 4px; background: #a9a6c6; box-shadow: 0 0 0 2px #f3f2fa; }
+  .span::before { left: 24%; }
+  .span::after { right: 24%; }
+  .months { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: 0 0 18px; padding: 1px; overflow: hidden; border-radius: 0 0 14px 14px; background: #d9d7e6; }
+  .months li { flex-direction: column; gap: 4px; min-height: 66px; padding: 5px; border-radius: 0; }
+  .months span { height: auto; font-size: 12px; text-align: left; }
+  .months small { display: inline; margin-left: 3px; }
+  .months button { position: relative; min-height: 34px; font-size: 13px; }
+  .months button::after { content: ""; position: absolute; inset: -5px; }
+  .months button:focus-visible { outline-offset: -3px; }
+  .months button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--blue); }
+  .lens button { min-height: 44px; }
   .rent :deep(dd) { font-size: 16px; }
   .rent :deep(dl) { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .rent :deep(dl div) { display: flex; align-items: baseline; justify-content: space-between; }
