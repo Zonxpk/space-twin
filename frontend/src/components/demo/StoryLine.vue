@@ -95,6 +95,8 @@ strong { display: block; font-size: 14px; line-height: 1.25; font-weight: 650; }
 strong b { display: inline-block; margin-right: 6px; padding: 0 5px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px #17172b; font-size: 12px; line-height: 17px; font-weight: 700; color: #17172b; }
 small { display: block; font-size: 13px; line-height: 1.35; color: #55556c; }
 .soon { background: #ff8a9f; } .mid { background: #ffd65c; } .late { background: #a8e6cb; } .empty { background: #fff; }
+.food { background: #ff9a7a; } .style { background: #ff9fd6; } .care { background: #6fdcae; } .family { background: #ffd65c; }
+.step1 { background: #d8cfff; } .step2 { background: #b3a4ff; } .step3 { background: #8b78ff; }
 
 @media (prefers-reduced-motion: reduce) { .step, .step:not(:last-child)::after { animation: none; } .mark { transition: none; } }
 </style>

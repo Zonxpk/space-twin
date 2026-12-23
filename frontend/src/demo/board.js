@@ -22,7 +22,7 @@ export const ACTIONS = {
 /** Made-up progress for the known work, so the sample board does not open as one long column. */
 const SAMPLE_START = { renew: ["check", "doing", "waiting", "waiting"], fill: ["doing"] };
 
-const day = (date) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(date));
+export const day = (date) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(date));
 export const RENT_ROLL_DATE = day(AS_OF);
 
 const BILLING = {
@@ -57,6 +57,7 @@ function billingCard(issue) {
     title, rows, value, note, next,
     past: PAST[issue.kind](issue),
     money: Math.abs(issue.monthly ?? 0),
+    monthly: Math.abs(issue.monthly ?? 0),
     start: !issue.decision ? "check" : issue.decision === "raise" ? "doing" : "done",
   };
 }
@@ -72,6 +73,7 @@ function renewCard({ unit, d, row }, i) {
     rows: [["Lease ends", day(row.expires)], ["Time left", months(monthsUntil(row.expires))], ["Billed area", sqm(d.billedArea)]],
     value: baht(d.rent),
     note: "a month ends with this lease",
+    monthly: d.rent,
     next: "Ask the tenant if they plan to stay, then agree the new rent and dates.",
     past: [[`Measured ${sqm(d.area)}`, "scan"], [`Lease ends ${day(row.expires)}`, "rent roll"]],
     due: day(row.expires),
@@ -90,6 +92,7 @@ function fillCard({ unit, d, row }, i) {
     rows: [["Measured", sqm(d.area)], ["Asking rent per sqm", baht(row.rate)]],
     value: baht(d.area * row.rate),
     note: "a month at the asking rent",
+    monthly: d.area * row.rate,
     past: [[`Measured ${sqm(d.area)}`, "scan"], ["No tenant", "rent roll"]],
     next: "List the shop with its measured area and asking rent, then book viewings.",
     start: SAMPLE_START.fill[i] ?? "check",
@@ -140,11 +143,12 @@ export const pinsFor = (board) =>
 const AT_REST = 3;
 /**
  * Which cards of one column are on show. With a shop picked, its own work stays and the rest folds into “+n”.
+ * With one kind of work picked, that kind stays instead.
  * With nothing picked, a long column shows its first cards. A fold always hides at least two when nothing is picked.
  */
 export function fold(list, focus, open = false) {
   if (open) return { shown: list, rest: [] };
   if (!focus) return list.length > AT_REST + 1 ? { shown: list.slice(0, AT_REST), rest: list.slice(AT_REST) } : { shown: list, rest: [] };
-  const mine = (c) => c.id === focus.card || (c.shop !== null && c.shop === focus.shop);
+  const mine = (c) => focus.type ? c.type === focus.type : c.id === focus.card || (c.shop !== null && c.shop === focus.shop);
   return { shown: list.filter(mine), rest: list.filter((c) => !mine(c)) };
 }

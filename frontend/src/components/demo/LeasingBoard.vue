@@ -1,10 +1,13 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import CardDetail from "./CardDetail.vue";
+import FloorDesk from "./FloorDesk.vue";
+import ShopDesk from "./ShopDesk.vue";
 import StoryLine from "./StoryLine.vue";
 import ShopPlan from "../ShopPlan.vue";
 import StatusGlyph from "../StatusGlyph.vue";
 import { ACTIONS, COLUMNS, DOING_LIMIT, TYPES, buildCards, fold, layOut, pinsFor } from "../../demo/board.js";
+import { buildFacts, floorFacts } from "../../demo/facts.js";
 import { cardStory, currentAt, floorStory, quietStory } from "../../demo/history.js";
 import { LENSES, baht, buildHunt } from "../../demo/hunt.js";
 
@@ -15,7 +18,9 @@ const props = defineProps({
 });
 const moves = defineModel("moves", { type: Array, required: true });
 
-const lens = LENSES.find((l) => l.id === "lease");
+const lensId = ref("lease");
+const lens = computed(() => LENSES.find((l) => l.id === lensId.value));
+const facts = buildFacts(props.sample, props.metres);
 const { shops, halls } = buildHunt(props.sample, props.metres);
 const shopById = new Map(shops.map((s) => [s.id, s]));
 const xs = [...shops.map((s) => s.polygon), ...halls].flat().map((p) => p[0]);
@@ -31,6 +36,8 @@ const columnOf = computed(() => Object.fromEntries(COLUMNS.flatMap((c) => board.
 const opened = ref(null);
 const unfolded = ref(new Set());
 const bareShop = ref(null);
+/** The only kind of work on show while nothing is picked. Null shows every kind. */
+const kind = ref(null);
 const menu = ref(null);
 const tab = ref("check");
 const narrow = ref(false);
@@ -41,14 +48,17 @@ const title = ref(null);
 
 const card = computed(() => cards.value.find((c) => c.id === opened.value) ?? null);
 const shopId = computed(() => (bareShop.value ? bareShop.value.id : (card.value?.shop ?? null)));
-const pins = computed(() => pinsFor(board.value).map((p) => ({ ...p, chosen: p.id === opened.value })));
-const focus = computed(() => (card.value ? { shop: card.value.shop, card: card.value.id } : null));
+const pins = computed(() => pinsFor(board.value).filter((p) => !focus.value?.type || cards.value.find((c) => c.id === p.id).type === focus.value.type).map((p) => ({ ...p, chosen: p.id === opened.value })));
+const focus = computed(() => (card.value ? { shop: card.value.shop, card: card.value.id } : kind.value && !bareShop.value ? { type: kind.value } : null));
+/** On a phone the open card carries its own shop, so only a shop without work takes this place. */
+const deskShop = computed(() => facts.get(narrow.value ? bareShop.value?.id : shopId.value) ?? null);
+const overview = computed(() => floorFacts(facts, board.value));
 const columns = computed(() => COLUMNS.map((c) => ({ ...c, all: board.value[c.id], ...fold(board.value[c.id], focus.value, unfolded.value.has(c.id)) })));
 const shownIn = (id) => columns.value.find((c) => c.id === id).shown;
 const mine = (c) => c.shop !== null && c.shop === card.value?.shop;
 const atStake = computed(() => baht(cards.value.filter((c) => columnOf.value[c.id] !== "done").reduce((sum, c) => sum + (c.money ?? 0), 0)));
 const nameOf = (id) => COLUMNS.find((c) => c.id === id).name;
-const tone = (c) => shopById.get(c.shop)?.tones[lens.id] ?? "empty";
+const tone = (c) => shopById.get(c.shop)?.tones[lensId.value] ?? "empty";
 const codes = computed(() => Object.fromEntries(cards.value.map((c) => [c.id, { code: c.code, tone: tone(c) }])));
 const floor = computed(() => floorStory(cards.value, moves.value, shops.length));
 const story = computed(() => (card.value ? cardStory(card.value, cards.value, moves.value) : bareShop.value ? quietStory(bareShop.value) : floor.value));
@@ -85,6 +95,17 @@ function focusOn(id, shop = null) {
     bareShop.value = shop;
     unfolded.value = new Set();
   }, id);
+}
+function showKind(next) {
+  return slide(() => {
+    kind.value = next;
+    unfolded.value = new Set();
+    if (next) tab.value = COLUMNS.find((c) => board.value[c.id].some((item) => item.type === next))?.id ?? tab.value;
+  });
+}
+async function wholeFloor() {
+  await focusOn(null);
+  title.value.focus({ preventScroll: true });
 }
 const unfold = async (id) => {
   const [first] = columns.value.find((c) => c.id === id).rest;
@@ -178,6 +199,7 @@ async function undo() {
 }
 async function reset() {
   opened.value = null;
+  kind.value = null;
   await change([]);
   said.value = "The board is back to the start";
   title.value.focus({ preventScroll: true });
@@ -259,6 +281,7 @@ function onEscape(event) {
     nextTick(() => cardEl(id)?.querySelector(".move").focus());
   } else if (back.value !== null) toNow();
   else if (card.value || bareShop.value) focusOn(null);
+  else if (kind.value) showKind(null);
 }
 const cancel = () => { press = null; if (drag.value) change(moves.value); };
 const outside = (event) => { if (!event.target.closest(".menu, .move")) menu.value = null; };
@@ -292,7 +315,7 @@ defineExpose({ focus: (options) => title.value.focus(options) });
     <header>
       <div>
         <h2 ref="title" tabindex="-1">Leasing board</h2>
-        <p>Pick a shop to see its work. Move a card and its pin changes.</p>
+        <p>Pick a shop to see its work and rent.</p>
       </div>
       <p class="said" role="status">{{ said }}</p>
       <div class="tools">
@@ -327,6 +350,11 @@ defineExpose({ focus: (options) => title.value.focus(options) });
         </div>
       </section>
     </div>
+
+    <section class="desk-card" aria-label="Numbers and tools">
+      <ShopDesk v-if="deskShop" :key="deskShop.id" :shop="deskShop" @close="wholeFloor" />
+      <FloorDesk v-else v-model:lens="lensId" :facts="overview" :kind="kind" @update:kind="showKind" />
+    </section>
 
     <div class="board-side">
       <div class="tabs" role="group" aria-label="Show column">
@@ -376,6 +404,7 @@ defineExpose({ focus: (options) => title.value.focus(options) });
               </button>
               <template v-if="narrow && item.id === opened">
                 <CardDetail :card="item" :column="back === null ? c.id : null" @move="move(item.id, $event)" />
+                <ShopDesk v-if="facts.has(item.shop)" :key="item.shop" named :shop="facts.get(item.shop)" />
                 <StoryLine :events="story" :current="currentAt(story, back)" :live="moves.length > 0" @pick="lookAt" />
               </template>
               <button type="button" class="move" :disabled="back !== null" :aria-expanded="menu === item.id" :aria-label="`Move ${item.code}, ${TYPES[item.type]}, to`" @click="toggleMenu(item.id)">Move to</button>
@@ -403,7 +432,7 @@ defineExpose({ focus: (options) => title.value.focus(options) });
 </template>
 
 <style scoped>
-.leasing { --ink: #17172b; --blue: #2b4dff; position: relative; display: grid; grid-template: auto 1fr auto / max-content minmax(0, 1fr) clamp(250px, 23vw, 330px); gap: 14px 22px; width: 100%; max-width: 1480px; margin: 0 auto; color: var(--ink); }
+.leasing { --ink: #17172b; --blue: #2b4dff; position: relative; display: grid; grid-template: auto 1fr auto auto / max-content minmax(0, 1fr) clamp(250px, 23vw, 330px); gap: 14px 22px; width: 100%; max-width: 1480px; margin: 0 auto; color: var(--ink); }
 .leasing.dragging { cursor: grabbing; user-select: none; }
 h2, h3, p, ul { margin: 0; padding: 0; list-style: none; }
 button { border: 0; font: inherit; color: inherit; cursor: pointer; }
@@ -414,13 +443,16 @@ button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 header { grid-area: 1 / 2; }
 .board-side { grid-column: 1 / 3; }
 /* The plan takes 40% of the screen below the steps (125px), and the board takes 60%. */
-.plan-card { grid-area: 1 / 1 / 3 / 2; align-self: start; width: min(40vw, clamp(190px, 40dvh - 62px, 460px) * var(--ratio)); overflow: hidden; border-radius: 14px; background: #f1f1f2; box-shadow: 0 24px 50px -24px rgba(50, 28, 110, 0.5), 0 2px 8px rgba(50, 28, 110, 0.12); }
+.plan-card { grid-area: 1 / 1 / 4 / 2; align-self: start; width: min(40vw, clamp(190px, 40dvh - 62px, 460px) * var(--ratio)); overflow: hidden; border-radius: 14px; background: #f1f1f2; box-shadow: 0 24px 50px -24px rgba(50, 28, 110, 0.5), 0 2px 8px rgba(50, 28, 110, 0.12); }
 .ring { fill: none; stroke: var(--blue); stroke-width: 14; pointer-events: none; }
-.key { grid-area: 2 / 2; align-self: end; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; font-weight: 500; }
+.key { grid-area: 3 / 2; align-self: end; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; font-weight: 500; }
 .key li { display: flex; align-items: center; gap: 6px; }
 .key i { width: 12px; height: 12px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--ink); }
 .soon { background: #ff8a9f; } .mid { background: #ffd65c; } .late { background: #a8e6cb; } .empty { background: #fff; }
-.about-card { min-width: 0; grid-area: 1 / 3 / 4 / 4; box-sizing: border-box; padding: 20px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(50, 28, 110, 0.12), 0 14px 30px -20px rgba(50, 28, 110, 0.4); }
+.food { background: #ff9a7a; } .style { background: #ff9fd6; } .care { background: #6fdcae; } .family { background: #ffd65c; }
+.step1 { background: #d8cfff; } .step2 { background: #b3a4ff; } .step3 { background: #8b78ff; }
+.about-card { min-width: 0; grid-area: 1 / 3 / 5 / 4; box-sizing: border-box; padding: 20px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(50, 28, 110, 0.12), 0 14px 30px -20px rgba(50, 28, 110, 0.4); }
+.desk-card { min-width: 0; grid-area: 2 / 2; align-self: start; box-sizing: border-box; padding: 14px 16px; border-radius: 18px; background: #fff; box-shadow: 0 1px 2px rgba(50, 28, 110, 0.12), 0 14px 30px -20px rgba(50, 28, 110, 0.4); }
 .about-card h3 { font-size: 20px; line-height: 1.2; font-weight: 650; letter-spacing: -0.02em; text-wrap: balance; }
 .about { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 20px; animation: show 260ms cubic-bezier(0.3, 0.9, 0.3, 1); }
 @keyframes show { from { opacity: 0; transform: translateY(8px); } }
@@ -438,9 +470,10 @@ header { grid-area: 1 / 2; }
 .past .ring { stroke: var(--ink); }
 
 .board-side { min-width: 0; }
-header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
-header > div:first-child { flex-basis: 100%; }
-header .said { order: 3; }
+header { display: flex; flex-wrap: wrap; align-items: start; gap: 4px 14px; }
+header > div:first-child { flex: 1; }
+header .said { order: 3; flex-basis: 100%; }
+header .said:empty { display: none; }
 h2 { font-size: 27px; line-height: 1.16; font-weight: 600; letter-spacing: -0.022em; }
 h2:focus { outline: none; }
 header p { margin-top: 4px; color: #4c4c52; }
@@ -488,6 +521,19 @@ header .said { min-height: 21px; margin: 0; font-size: 14px; font-weight: 600; c
 .card :deep(.detail) { padding: 6px 12px 10px; }
 .keys { margin-top: 14px; font-size: 13px; line-height: 1.5; color: #55556c; }
 
+/* Between a tablet and a laptop the numbers run under the plan, because the space beside it is too thin. */
+@media (min-width: 981px) and (max-width: 1180px) {
+  .plan-card { grid-area: 1 / 1 / 3 / 2; }
+  header { grid-area: 1 / 2; }
+  .key { grid-area: 2 / 2; }
+  .desk-card { grid-area: 3 / 1 / 4 / 3; }
+  .leasing { grid-template-rows: 1fr auto auto auto; }
+}
+@media (min-width: 981px) and (max-height: 800px) {
+  .leasing { row-gap: 10px; }
+  header p:not(.said) { display: none; }
+  .desk-card { padding: 11px 14px; }
+}
 @media (max-width: 980px) {
   .leasing { display: flex; flex-direction: column; gap: 12px; }
   .top-side { position: sticky; z-index: 4; top: 0; display: block; margin: 0 -16px; padding: 8px 8px 10px; background: var(--soft, #f5f5f7); }
@@ -497,11 +543,10 @@ header .said { min-height: 21px; margin: 0; font-size: 14px; font-weight: 600; c
   .key li:last-child { display: none; }
   .card { scroll-margin: 300px 0 12px; }
   header { gap: 6px 12px; }
-  header > div:first-child { flex: 1; }
-  header .said { flex-basis: 100%; }
   .fold { min-height: 54px; }
   .now { display: block; width: 100%; max-width: 620px; min-height: 44px; margin: 8px auto 0; border-radius: 12px; background: var(--ink); color: #fff; font-size: 14px; }
   .now b { text-decoration: underline; text-underline-offset: 3px; }
+  .card :deep(.desk) { margin: 4px 14px 14px; }
   .card :deep(.story) { padding: 10px 14px 0; border-top: 1px solid rgba(23, 23, 43, 0.12); }
   .floor { margin-top: 18px; padding: 16px; border-radius: 18px; background: #fff; }
   .floor h3 { margin-bottom: 12px; font-size: 17px; font-weight: 650; }
