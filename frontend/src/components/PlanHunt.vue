@@ -62,7 +62,8 @@ const outlined = computed(() => (halves.value ? shown.value.slice(-2) : [current
 /** The corners of the outlined rooms. Those on the new wall move that wall, and the others move the walls that meet there. */
 const corners = computed(() => outlined.value.map((part) => part.polygon.map(([x, y]) => {
   const index = current.value.polygon.findIndex((p) => p[0] === x && p[1] === y);
-  return { x, y, index, ways: index < 0 ? "across" : waysOf(plan.value, current.value.id, index) };
+  /** A corner on the new wall sits on one face of it, so its moves count from the middle of the wall. */
+  return { x, y, index, start: [index < 0 ? cut.value : x, y], ways: index < 0 ? "across" : waysOf(plan.value, current.value.id, index) };
 })));
 const card = computed(() => (moved.value ? describeMove(scanned, moved.value, selected.value.id, halves.value) : halves.value?.card ?? selected.value.card));
 const bars = computed(() => {
@@ -211,11 +212,11 @@ function pull(to) {
   place(clamp(to, low, high));
 }
 let held = null;
-function onCorner(event, { x, y, index }) {
+function onCorner(event, { start, index }) {
   event.currentTarget.setPointerCapture(event.pointerId);
   pulling.value = true;
   const at = drawingPoint(event);
-  held = { from: plan.value, index, by: [at.x - x, at.y - y], cut: cut.value };
+  held = { from: plan.value, index, by: [at.x - start[0], at.y - start[1]], cut: cut.value };
 }
 function onCornerMove(event) {
   if (!pulling.value || !held) return;
@@ -237,13 +238,13 @@ function reshape(from, index, to, wall = cut.value) {
   }
   moved.value = changed;
 }
-function onCornerKey(event, { x, y, index }) {
+function onCornerKey(event, { start, index }) {
   const by = { ArrowRight: [10, 0], ArrowLeft: [-10, 0], ArrowDown: [0, 10], ArrowUp: [0, -10] }[event.key];
   if (event.key === "Escape") return putBack();
   if (!by) return;
   event.preventDefault();
   event.stopPropagation();
-  reshape(plan.value, index, [x + by[0], y + by[1]]);
+  reshape(plan.value, index, [start[0] + by[0], start[1] + by[1]]);
 }
 /** Puts the walls back where the scan has them, and keeps a split if there is one. */
 function putBack() {
