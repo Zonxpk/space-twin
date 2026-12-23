@@ -1,6 +1,8 @@
 import { guides } from "./content/guides.js";
 
 export const SITE = "https://space-twin.vercel.app";
+// Chat apps keep a picture by its address, so raise the number whenever og.png changes.
+const SHARE = `${SITE}/og.png?v=2`;
 const author = { "@type": "Person", name: "Pakawat Smutkun", url: "https://zonxpk.github.io/" };
 
 const describe = (page, extra) => ({
@@ -40,7 +42,7 @@ export const pages = [
   },
   ...guides.map((guide) => ({
     ...guide,
-    schema: describe(guide, { "@type": "Article", headline: guide.heading, inLanguage: guide.lang, image: `${SITE}/og.png` }),
+    schema: describe(guide, { "@type": "Article", headline: guide.heading, inLanguage: guide.lang, image: `${SHARE}` }),
   })),
 ];
 
@@ -64,10 +66,10 @@ export function headTags(page) {
     `<meta property="og:title" content="${escape(page.title)}">`,
     `<meta property="og:description" content="${escape(page.description)}">`,
     `<meta property="og:url" content="${url}">`,
-    `<meta property="og:image" content="${SITE}/og.png">`,
+    `<meta property="og:image" content="${SHARE}">`,
     `<meta property="og:image:width" content="1200">`,
     `<meta property="og:image:height" content="630">`,
-    `<meta property="og:image:alt" content="A mall floor plan coloured by occupancy in Space Twin">`,
+    `<meta property="og:image:alt" content="A mall floor plan in Space Twin with one shop measured larger than it is billed">`,
     `<meta name="twitter:card" content="summary_large_image">`,
     `<script type="application/ld+json">${JSON.stringify(page.schema).replaceAll("<", "\\u003c")}</script>`,
   ].join("\n    ");

@@ -117,6 +117,7 @@ Up to 700px wide, each screen carries one idea with space around it. The values 
 - `ink #0b0b0f` is for headlines and the main button. `plan-ink #17172b` is for walls, labels and pins.
 - `selected #2b4dff` marks what is selected or comes next.
 - `look-here #ff3366` is only for the Space Twin cursor, its cut and the unbilled gap.
+- **The icon is the brand mark in shop colours.** Three rooms, mint, yellow and pink, on ink. The share picture is the hero itself: headline, plan and the G-03 finding.
 
 ## Type
 
