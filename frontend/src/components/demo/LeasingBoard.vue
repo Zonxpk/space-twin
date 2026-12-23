@@ -376,7 +376,7 @@ defineExpose({ focus: (options) => title.value.focus(options) });
               </button>
               <template v-if="narrow && item.id === opened">
                 <CardDetail :card="item" :column="back === null ? c.id : null" @move="move(item.id, $event)" />
-                <StoryLine upright :events="story" :current="currentAt(story, back)" :live="moves.length > 0" @pick="lookAt" />
+                <StoryLine :events="story" :current="currentAt(story, back)" :live="moves.length > 0" @pick="lookAt" />
               </template>
               <button type="button" class="move" :disabled="back !== null" :aria-expanded="menu === item.id" :aria-label="`Move ${item.code}, ${TYPES[item.type]}, to`" @click="toggleMenu(item.id)">Move to</button>
               <div v-if="menu === item.id" class="menu" role="group" :aria-label="`Move ${item.code} to`">
@@ -392,7 +392,7 @@ defineExpose({ focus: (options) => title.value.focus(options) });
       </div>
       <section v-if="narrow && moves.length" class="floor">
         <h3>What happened on this floor</h3>
-        <StoryLine upright :events="floor" :current="currentAt(floor, back)" live :codes="codes" @pick="lookAt" />
+        <StoryLine :events="floor" :current="currentAt(floor, back)" live :codes="codes" @pick="lookAt" />
       </section>
       <p id="board-keys" class="keys">
         <span>Drag a card, or use its Move to button. On a keyboard, press Shift with the left or right arrow.</span>
@@ -403,29 +403,28 @@ defineExpose({ focus: (options) => title.value.focus(options) });
 </template>
 
 <style scoped>
-.leasing { --ink: #17172b; --blue: #2b4dff; position: relative; display: grid; grid-template: auto 1fr auto / max-content minmax(0, 1fr); gap: 12px 20px; width: 100%; max-width: 1480px; margin: 0 auto; color: var(--ink); }
+.leasing { --ink: #17172b; --blue: #2b4dff; position: relative; display: grid; grid-template: auto 1fr auto / max-content minmax(0, 1fr) clamp(250px, 23vw, 330px); gap: 14px 22px; width: 100%; max-width: 1480px; margin: 0 auto; color: var(--ink); }
 .leasing.dragging { cursor: grabbing; user-select: none; }
 h2, h3, p, ul { margin: 0; padding: 0; list-style: none; }
 button { border: 0; font: inherit; color: inherit; cursor: pointer; }
 button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
 .top-side { display: contents; }
-.plan-side { display: grid; grid-area: 1 / 1 / 3 / 2; align-content: start; gap: 9px; min-width: 0; }
+.plan-side { display: contents; }
 header { grid-area: 1 / 2; }
-.board-side { grid-column: 1 / -1; }
-/* The plan and its details take 40% of the screen below the steps (125px), and the board takes 60%. */
-.plan-card { width: min(46vw, clamp(190px, 40dvh - 92px, 460px) * var(--ratio)); }
-.plan-card { overflow: hidden; border-radius: 14px; background: #f1f1f2; box-shadow: 0 24px 50px -24px rgba(50, 28, 110, 0.5), 0 2px 8px rgba(50, 28, 110, 0.12); }
+.board-side { grid-column: 1 / 3; }
+/* The plan takes 40% of the screen below the steps (125px), and the board takes 60%. */
+.plan-card { grid-area: 1 / 1 / 3 / 2; align-self: start; width: min(40vw, clamp(190px, 40dvh - 62px, 460px) * var(--ratio)); overflow: hidden; border-radius: 14px; background: #f1f1f2; box-shadow: 0 24px 50px -24px rgba(50, 28, 110, 0.5), 0 2px 8px rgba(50, 28, 110, 0.12); }
 .ring { fill: none; stroke: var(--blue); stroke-width: 14; pointer-events: none; }
-.key { display: flex; flex-wrap: wrap; width: 0; min-width: 100%; gap: 4px 14px; font-size: 13px; font-weight: 500; }
+.key { grid-area: 2 / 2; align-self: end; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; font-weight: 500; }
 .key li { display: flex; align-items: center; gap: 6px; }
 .key i { width: 12px; height: 12px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--ink); }
 .soon { background: #ff8a9f; } .mid { background: #ffd65c; } .late { background: #a8e6cb; } .empty { background: #fff; }
-.about-card { min-width: 0; grid-area: 2 / 2; box-sizing: border-box; padding: 16px 22px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(50, 28, 110, 0.12), 0 14px 30px -20px rgba(50, 28, 110, 0.4); }
+.about-card { min-width: 0; grid-area: 1 / 3 / 4 / 4; box-sizing: border-box; padding: 20px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(50, 28, 110, 0.12), 0 14px 30px -20px rgba(50, 28, 110, 0.4); }
 .about-card h3 { font-size: 20px; line-height: 1.2; font-weight: 650; letter-spacing: -0.02em; text-wrap: balance; }
-.about { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; height: 100%; animation: show 260ms cubic-bezier(0.3, 0.9, 0.3, 1); }
+.about { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 20px; animation: show 260ms cubic-bezier(0.3, 0.9, 0.3, 1); }
 @keyframes show { from { opacity: 0; transform: translateY(8px); } }
-.head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.head { display: grid; gap: 14px; }
 .who { margin-top: 3px; font-size: 14px; line-height: 1.4; color: #55556c; }
 .who b { font-weight: 650; color: var(--ink); }
 .go { flex: none; min-height: 44px; padding: 0 20px; border-radius: 13px; background: var(--blue); color: #fff; font-size: 15px; font-weight: 600; }
@@ -439,7 +438,9 @@ header { grid-area: 1 / 2; }
 .past .ring { stroke: var(--ink); }
 
 .board-side { min-width: 0; }
-header { display: flex; align-items: center; gap: 20px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+header > div:first-child { flex-basis: 100%; }
+header .said { order: 3; }
 h2 { font-size: 27px; line-height: 1.16; font-weight: 600; letter-spacing: -0.022em; }
 h2:focus { outline: none; }
 header p { margin-top: 4px; color: #4c4c52; }
@@ -447,7 +448,7 @@ header p { margin-top: 4px; color: #4c4c52; }
 .tools button { min-height: 40px; padding: 0 16px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px rgba(23, 23, 43, 0.16); font-size: 14px; font-weight: 600; }
 .tools button:hover:enabled { background: #ecebf6; }
 .tools button:disabled { color: #73737f; background: none; cursor: default; }
-header .said { min-height: 21px; margin: 0 0 0 auto; font-size: 14px; font-weight: 600; color: var(--ink); }
+header .said { min-height: 21px; margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
 .tabs { display: none; }
 
 .columns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; min-height: calc(60dvh - 150px); }
@@ -490,14 +491,14 @@ header .said { min-height: 21px; margin: 0 0 0 auto; font-size: 14px; font-weigh
 @media (max-width: 980px) {
   .leasing { display: flex; flex-direction: column; gap: 12px; }
   .top-side { position: sticky; z-index: 4; top: 0; display: block; margin: 0 -16px; padding: 8px 8px 10px; background: var(--soft, #f5f5f7); }
-  .plan-side { gap: 8px; }
-  .plan-card { max-width: min(620px, 78svh); width: 100%; margin: 0 auto; }
-  .key { justify-content: center; gap: 2px 12px; font-size: 12px; }
+  .plan-side { display: grid; gap: 8px; }
+  .plan-card { grid-area: auto; max-width: min(620px, 78svh); width: 100%; margin: 0 auto; }
+  .key { grid-area: auto; justify-content: center; gap: 2px 12px; font-size: 12px; }
   .key li:last-child { display: none; }
   .card { scroll-margin: 300px 0 12px; }
-  header { flex-wrap: wrap; gap: 6px 12px; }
+  header { gap: 6px 12px; }
   header > div:first-child { flex: 1; }
-  header .said { order: 3; flex-basis: 100%; margin: 0; }
+  header .said { flex-basis: 100%; }
   .fold { min-height: 54px; }
   .now { display: block; width: 100%; max-width: 620px; min-height: 44px; margin: 8px auto 0; border-radius: 12px; background: var(--ink); color: #fff; font-size: 14px; }
   .now b { text-decoration: underline; text-underline-offset: 3px; }
