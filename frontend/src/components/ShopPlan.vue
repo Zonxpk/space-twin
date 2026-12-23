@@ -42,7 +42,7 @@ const isKiosk = ({ bounds: [, y0, , y1] }) => y1 - y0 < 100;
 
 function lines({ name, bounds: [x0, y0, x1, y1] }) {
   if (!name || u.value > 3.2 || x1 - x0 < 160 || y1 - y0 < 200) return [];
-  if (name.length * size.value.name * 0.52 < x1 - x0 - 10) return [name];
+  if (name.length * size.value.name * 0.52 < x1 - x0 - (props.brief && phone.value ? 50 : 10)) return [name];
   const words = name.split(" ");
   return [words.slice(0, -1).join(" "), words.at(-1)];
 }

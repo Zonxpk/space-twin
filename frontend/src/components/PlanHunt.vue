@@ -286,7 +286,7 @@ const next = ref(null);
 /** The handle goes away with the wall, so focus moves to the button that brings it back. */
 async function toggleSplit() {
   if (cut.value === null) {
-    if (narrow.value) show(selected.value);
+    if (narrow.value) show(current.value);
     return split();
   }
   join();
@@ -297,7 +297,7 @@ async function toggleSplit() {
 /** On a phone the corners only show up close. Going closer keeps every wall that was moved. */
 function closer() {
   guided.value = false;
-  show(selected.value);
+  show(current.value);
 }
 
 function pick(shop) {
