@@ -1,97 +1,56 @@
 ---
 name: Space Twin
-description: Cinematic Product Theater — Apple-like white editorial surface with the real spatial product as the hero
+description: One flat floor plan linked to one leasing board, on a white page
 colors:
   paper: "#ffffff"
   soft: "#f5f5f7"
-  soft-2: "#ececf0"
   ink: "#0b0b0f"
+  plan-ink: "#17172b"
   muted: "#6e6e73"
-  quiet: "#8a8a91"
   hairline: "rgba(20, 20, 24, 0.10)"
-  stage: "#0c0d10"
-  signal: "#5e6ad2"
+  selected: "#2b4dff"
+  look-here: "#ff3366"
+  pin-doing: "#ffc21a"
+  pin-done: "#0b7a53"
 typography:
   display:
     fontFamily: "Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-    fontSize: "clamp(68px, 10vw, 150px)"
-    fontWeight: 650
-    lineHeight: 0.83
-    letterSpacing: "-0.075em"
+    fontSize: "clamp(42px, 5.6vw, 80px)"
+    fontWeight: 600
+    lineHeight: 0.98
+    letterSpacing: "-0.045em"
   story:
     fontFamily: "Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-    fontSize: "clamp(48px, 6.6vw, 96px)"
-    fontWeight: 620
-    lineHeight: 0.94
-    letterSpacing: "-0.065em"
+    fontSize: "clamp(36px, 4.6vw, 64px)"
+    fontWeight: 600
+    lineHeight: 1
+    letterSpacing: "-0.042em"
   body:
     fontFamily: "Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-    fontSize: "clamp(18px, 2vw, 24px)"
-    lineHeight: 1.42
+    fontSize: "17px to 20px"
+    lineHeight: 1.5
 rounded:
   control: "999px"
   field: "12px"
-  figure: "24px"
-  stage: "26px"
+  plan: "14px"
+  panel: "24px"
 ---
 
 # Design System: Space Twin
 
-## Creative North Star — Cinematic Product Theater
+## One plan, one board, one story
 
-Space Twin should feel like a premium product reveal, not a conventional SaaS landing page. Borrow Apple’s presentation logic — one idea at a time, huge type, exact whitespace, deliberate pacing, a single hero artifact — without copying Apple’s brand styling or using SF Pro.
+Space Twin is one flat floor plan linked to one leasing board. The whole site tells the same story with the same invented mall: scan the plan, check it against the rent roll, assign the work, settle it.
 
-The page is **white editorial space around a dark, real product stage**. The contrast makes the operational twin feel like an object being presented rather than another website screenshot. The product demonstration carries the persuasion; marketing chrome recedes.
-
-The public demo is deliberately **scripted**. Visitors never type an AI prompt, never interact with a fake chat assistant, and never trigger a pretend conversion workflow. Scrolling reveals the truthful Space Twin sequence:
-
-`PDF → isolate floor → label spaces → connect live status → operational twin`
+It is a portfolio demo with saved, made-up data. It is not a product for sale.
 
 ## Principles
 
-1. **The product is the hero.** Use the actual Space Twin screenshots and DOM/SVG floorplan graphics. Do not generate fake application UI.
-2. **One idea per scene.** Prefer a large headline, one supporting paragraph, and one dominant visual over card grids.
-3. **White is the marketing canvas.** Ink, soft gray, and hairlines define the page. Dark material is reserved for the product theater and final reveal.
-4. **Map color is data, not brand.** Indigo is allowed for occupancy, selected geometry, and live signal only. It does not become a CTA color.
-5. **No invented proof.** No fake customer logos, fabricated occupancy percentages, testimonials, or exposed engine capabilities.
-
-## Opening
-
-The opening is mostly empty space and typography:
-
-- Eyebrow: `Spatial operations, from the plan you already have.`
-- Display: `Your floorplan, awake.`
-- Primary CTA: `Request access`
-- Secondary CTA: `Watch the demo`
-- Supporting note: invite-only preview; no new drawing required.
-
-Target display size is `clamp(68px, 10vw, 150px)` with tight tracking and an 0.83 line-height. The second line may use a neutral black-to-silver text gradient; this is the only decorative gradient in marketing copy.
-
-## Signature Product Theater
-
-The demo section is a long scroll scene with a sticky product window on the left and five editorial beats on the right.
-
-### States
-
-1. **PDF** — show the recognizable source sheet over a muted product surface.
-2. **Crop / understand** — source sheet recedes; crop frame and scan line reveal the usable floor.
-3. **Labels** — real product screenshot gains structure; label chips appear.
-4. **Live** — full product color returns; selected/live signal pulses on the spatial canvas.
-5. **Ready** — full operational twin, status card, and completed progress rail.
-
-The state is driven by `IntersectionObserver` over scroll beats. No animation library is required. Transitions use native CSS and `cubic-bezier(0.22, 1, 0.36, 1)` for a controlled, high-damping reveal.
-
-### Accessibility
-
-- The theater has an explicit `aria-label` identifying it as a **Scripted product demo**.
-- A visually hidden figure caption summarizes the entire sequence so no repeated live-region announcements are needed.
-- There is no `textarea`, `contenteditable`, or prompt input in the public demo.
-- All actionable controls retain visible focus states.
-- The access sheet uses dialog semantics and closes with Escape.
-
-### Reduced motion
-
-When `prefers-reduced-motion: reduce` is active, the theater resolves to the final `ready` state. Sticky scrolling, scan loops, pulses, smooth scrolling, and long transforms are disabled. Story copy remains fully readable in normal document flow.
+1. **The plan is the product.** Draw it with `ShopPlan.vue` everywhere: hero, story and board. Do not make a second drawing of it.
+2. **The plan and the board are two views of one list.** Selecting a card selects its shop. Moving a card changes its pin.
+3. **Colour is data.** Shop colours always follow a key on screen or a shop type already explained. Nothing is said by colour alone, so pins carry a mark as well.
+4. **No invented proof.** No customer logos, results, live signals or brands. Say “possibly unbilled”, because only the lease can settle it.
+5. **Figures are worked out, not typed.** They come from the sample through `plan.js`, `hunt.js` and `board.js`.
 
 ## Hero
 
@@ -102,83 +61,54 @@ The words sit in the centre and the product sits below them. The plan stays flat
 - **The gradient is a glimpse.** Soft orange on the left runs to purple-blue on the right, with fine grain, behind the plan only. Keep it near 10 to 20% of the first screen.
 - **Two pieces of glass at most:** the panel and the bar. Keep the tint solid enough for small text.
 - **The hunt has an end.** One problem is already open, the rest wait under pins, and finding them all leads to `/demo`.
-- **The intro lasts under five seconds:** scan, colours, cursor, first problem. Any click skips it. Reduced motion starts at the end.
+- **The plan plays one short edit, twice.** The cursor selects G-03 at the size billed, pulls its wall to the traced line while the area and rent update, and the shop lands as a card in the panel. `attract.js` works out every frame from the time alone. It pauses off screen, stops for good at the first touch or key press, and does not run with reduced motion.
+- **The visitor can make the same edit.** The wall has a handle for mouse, touch and arrow keys, and “Put the wall back” undoes it. The panel calls it an outline, never a measurement.
+- **On a phone the whole plan comes first.** Codes and pins grow as the plan shrinks, and shop names hide when there is no room. A tap zooms in and “Whole plan” goes back.
 - **Figures come from `src/demo/hunt.js`.** Never type them in. Say “possibly unbilled”, because only the lease can settle it. Label the cursor “Space Twin”, never an invented person.
 
-## Story Rhythm
+## Story below the hero
 
-After the theater, use large editorial scenes rather than a feature-card grid:
+`PlanStory.vue` pins one plan and changes it as the text scrolls past: **scan**, **check**, **assign**, **settle**. Four board columns sit under the plan. Cards fly from their shops into the columns at “assign” and move between them at “settle”. All four texts are in the page from the start, so it reads without motion or scripts.
 
-### One floor. One operational twin.
-Full-width real workspace image. Explain the single shared canvas: geometry, labels, occupancy, and selection remain attached to the floor.
+Keep each step near two thirds of a screen tall, so no step leaves an empty screen. Finish with one link to the board over the same soft gradient as the hero.
 
-### Intelligence that reads the drawing.
-Use a light `PlanFigure` in labels state. Explain isolation of the useful floor and structured geometry without pretending the source document disappears.
+## Leasing board
 
-### From static plan to live operations.
-Use the live `PlanFigure`. Show the flow `Plan → Space → Status → Action` as a compact inline sequence, not four cards.
+The board is the last step of `/demo`, and `/demo#board` opens it directly.
 
-### Built for operators. Ready for teams.
-Use a restrained ruled rail for retail operations, facilities, and property teams. No icons or colored cards are necessary.
+- **Columns:** To check, Doing, Waiting on tenant, Done. Findings always start in To check until a person accepts them.
+- **Cards:** billing problems, leases that end within six months of the rent roll date, and empty shops. A card shows its shop code, what to do and one fact. Opening it shows the evidence, the money and the next step.
+- **Pins:** one per card. To check is dark with a question mark, Doing is yellow with a play mark, Waiting is white with a pause mark, Done is green with a tick.
+- **Moving a card:** drag it, use “Move to”, or press Shift with the left or right arrow. Undo and Reset are always in view. More than three cards in Doing shows a warning but blocks nothing.
+- **Made-up progress is labelled.** Renewals and empty shops start in different columns so the board is not one long list, and the page says so.
+- **On a phone** the plan stays on top and the columns become four tabs.
 
-### Make the floor operational.
-Finish on a dark field with a ghosted spatial plan behind one strong CTA. This inversion should feel like a finale, not a second theme.
+## Colour
 
-## Color
-
-### Marketing neutrals
-- `paper #ffffff` — primary page ground.
-- `soft #f5f5f7` — theater and team-story bands.
-- `soft-2 #ececf0` — secondary neutral surface.
-- `ink #0b0b0f` — headlines and primary control.
-- `muted #6e6e73` — body copy.
-- `quiet #8a8a91` — captions and eyebrows.
-- `hairline rgba(20,20,24,.10)` — rules, boundaries, figure chrome.
-
-### Product material
-- `stage #0c0d10` — product theater only.
-- `signal #5e6ad2` — occupancy/live data only.
+- `paper #ffffff` is the page, and `soft #f5f5f7` is the demo workspace.
+- `ink #0b0b0f` is for headlines and the main button. `plan-ink #17172b` is for walls, labels and pins.
+- `selected #2b4dff` marks what is selected or comes next.
+- `look-here #ff3366` is only for the Space Twin cursor and the unbilled gap.
 
 ## Type
 
-Keep one sans-serif stack: Inter first, then system fallbacks. Apple is a spacing and presentation reference, not a font dependency.
+Use one stack: Inter first, then system fonts. Use 13px as the smallest text, except plan codes and the four phone columns, which go down to about 11px. Use sentence case for headings and labels.
 
-- Hero display: 650 weight, very tight tracking.
-- Story headlines: 620 weight, large and editorial.
-- Body: 18–24px where the page is making a major claim; 14–16px inside product or support UI.
-- Eyebrows: 11–13px, uppercase, sparse letter spacing.
+## Motion
 
-## Shape & Depth
-
-The public surface is flat and bright; depth is concentrated in the product.
-
-- Product stage: 26px continuous-style radius, 1px dark hairline, one large diffuse shadow.
-- Story figure: 24px radius, very light shadow.
-- CTA: neutral near-black pill on white; white pill on the dark finale.
-- Fields: 12px radius, soft gray fill/hairline.
-- Avoid stacks of elevated cards.
-
-## Imagery Policy
-
-Use existing `hero-twin.jpg` and `space-twin-screenshot.png` as the primary product imagery. The actual workspace is more credible than generated UI. Generated imagery is only justified later if a real physical-space or hardware/environment visual is needed and cannot be represented by existing product assets; it should never fabricate product behavior.
-
-## Responsive Behavior
-
-Desktop keeps a sticky product stage beside the five demo beats, which advance vertically. Below ~980px the product stage sits above the copy and both stay vertically balanced in the viewport. Vertical scroll still drives the sequence; each beat fades and dials up or down in place instead of sliding sideways. Editorial story sections become single-column below ~980px. Mobile hero alignment shifts left to preserve scale and avoid a generic centered SaaS look.
+- Motion shows cause: a wall is pulled, a shop becomes a card, a card changes its pin.
+- Cards slide from where they were to where they are. They do not fade out and in.
+- Nothing loops for ever. Everything stops with reduced motion, and the finished state stays readable.
 
 ## Do / Don’t
 
 ### Do
-- Let the real product fill the viewport.
-- Use huge type and generous white space.
-- Keep transitions slow enough to read but short enough to feel responsive.
-- Keep claims tied to the current product workflow.
-- Make the scripted nature of the public demo explicit.
+- Keep the plan and the board on screen together, so the link between them can be seen.
+- Say that the mall, its tenants and the starting progress are invented.
+- Give every drag a button and a key that do the same.
 
 ### Don’t
-- Add an “Ask AI” input or fake chatbot.
-- Use a generic icon-card feature grid.
-- Introduce rainbow gradients or futuristic neon chrome. The hero glow described above is the one decorative gradient behind content.
-- Generate fake app screenshots.
-- Turn occupancy indigo into general brand decoration.
-- Invent pricing, customer proof, or unsupported integrations.
+- Add an “Ask AI” input or a fake chatbot.
+- Use a grid of icon cards.
+- Add another gradient. The soft orange to violet glow behind the hero and the last section is the only one.
+- Add pricing, customer proof or integrations that do not exist.

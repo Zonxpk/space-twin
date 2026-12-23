@@ -12,6 +12,7 @@ Live site: https://space-twin.vercel.app/
 
 1. `pipeline/build.py` draws each plan, damages it, then reads it with OCR (RapidOCR) and traces it with OpenCV. It saves what it found, mistakes included, along with accuracy scores against the original geometry.
 2. `frontend/src/demo/plan.js` runs in the browser. Fixed rules link units to the rent roll, hold anything uncertain for a person, and work out the totals.
+3. `frontend/src/demo/board.js` turns the findings, the leases that end soon and the empty shops into cards on a leasing board. Each card is a pin on the plan. `/demo#board` opens it directly.
 
 Rebuild the saved results with [uv](https://docs.astral.sh/uv/):
 

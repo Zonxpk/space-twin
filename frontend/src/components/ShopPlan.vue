@@ -41,7 +41,7 @@ const drawn = computed(() => {
     const text = lines(shop);
     const at = { x: (x0 + x1) / 2, y: shop.polygon.length > 5 ? y0 + (y1 - y0) * 0.34 : (y0 + y1) / 2, anchor: "middle" };
     if (kiosk && !roomy) Object.assign(at, mine ? { x: x0 - 14, anchor: "end" } : { x: x1 + 14, anchor: "start" });
-    else if (y1 - y0 > 200 && (mine > 1 || (mine && !roomy))) at.y = y0 + (y1 - y0) * 0.8;
+    else if (y1 - y0 > 200 && (mine > 1 || (mine && !roomy))) at.y = y0 + (y1 - y0) * (text.length ? 0.7 : 0.8);
     return {
       ...shop,
       shop,
