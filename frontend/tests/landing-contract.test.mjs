@@ -3,10 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const source = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
-const [landing, hero, hunt, story, plan] = await Promise.all(
-  ['views/Landing', 'components/Hero', 'components/PlanHunt', 'components/PlanStory', 'components/ShopPlan'].map((name) => source(`src/${name}.vue`)),
+const [landing, hero, hunt, story, plan, tools, teams, questions] = await Promise.all(
+  ['views/Landing', 'components/Hero', 'components/PlanHunt', 'components/PlanStory', 'components/ShopPlan', 'components/ToolGrid', 'components/TeamView', 'components/Questions'].map((name) => source(`src/${name}.vue`)),
 );
-const page = [landing, hero, hunt, story, plan].join('\n');
+const page = [landing, hero, hunt, story, plan, tools, teams, questions].join('\n');
 
 test('hero opens the demo and says the mall is invented', () => {
   assert.match(landing, /<Hero\b/);
@@ -31,9 +31,13 @@ test('the page names no real brand and makes no claim the demo cannot show', () 
 });
 
 test('every moving part respects reduced motion', () => {
-  for (const [name, text] of Object.entries({ hunt, story, plan })) assert.match(text, /prefers-reduced-motion/, name);
+  for (const [name, text] of Object.entries({ hunt, story, plan, tools, teams, questions })) assert.match(text, /prefers-reduced-motion/, name);
 });
 
 test('there is no chat box or prompt on the public page', () => {
   assert.doesNotMatch(page, /<textarea|contenteditable|placeholder=["'][^"']*(ask|prompt|ai)/i);
+});
+
+test('the questions say the mall is invented, nothing is uploaded and it is not for sale', () => {
+  for (const words of [/are invented/, /nothing is uploaded/, /Is it for sale\?", "No\./]) assert.match(questions, words);
 });

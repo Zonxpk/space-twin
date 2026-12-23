@@ -3,7 +3,10 @@ import { onBeforeUnmount, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 import Hero from "../components/Hero.vue";
 import PlanStory from "../components/PlanStory.vue";
+import Questions from "../components/Questions.vue";
 import SiteFooter from "../components/SiteFooter.vue";
+import TeamView from "../components/TeamView.vue";
+import ToolGrid from "../components/ToolGrid.vue";
 import { buildCards } from "../demo/board.js";
 import { samples } from "../demo/samples.js";
 
@@ -52,6 +55,9 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
     <main>
       <Hero @watch="showStory" />
       <PlanStory :sample="sample" />
+      <ToolGrid :sample="sample" />
+      <TeamView :sample="sample" />
+      <Questions />
       <section class="finish" aria-labelledby="finish-title">
         <h2 id="finish-title">{{ jobs }} jobs on one floor. Your&nbsp;move.</h2>
         <p>Open the sample board, move a card and watch its pin change.</p>

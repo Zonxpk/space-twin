@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { buildCards, fold, layOut } from '../src/demo/board.js';
-import { buildFacts, floorFacts, rentRange, tryRent } from '../src/demo/facts.js';
+import { buildFacts, floorFacts, leaseMonths, rentRange, tryRent } from '../src/demo/facts.js';
 
 const load = (id) => JSON.parse(readFileSync(new URL(`../src/demo/samples/${id}.json`, import.meta.url)));
 const kanda = load('kanda-riverside');
@@ -51,4 +51,11 @@ test('one kind of work stays and the rest folds', () => {
   const { shown, rest } = fold(check, { type: 'renew' });
   assert.ok(shown.length && shown.every((c) => c.type === 'renew'));
   assert.equal(shown.length + rest.length, check.length);
+});
+
+test('each lease sits in the month it ends, or is counted as later', () => {
+  const { months, later } = leaseMonths(facts);
+  assert.deepEqual([months[0].name, months[0].year, months[1].name, months[1].year, months[2].year], ['Dec', 2026, 'Jan', 2027, null]);
+  assert.ok(months[1].shops.some((s) => s.code === 'G-04' && s.ends === '31 Jan 2027'));
+  assert.equal(months.flatMap((m) => m.shops).length + later, [...facts.values()].filter((f) => f.isLet).length);
 });

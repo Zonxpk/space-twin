@@ -9,7 +9,7 @@ import StatusGlyph from "../StatusGlyph.vue";
 import { ACTIONS, COLUMNS, DOING_LIMIT, TYPES, buildCards, fold, layOut, pinsFor } from "../../demo/board.js";
 import { buildFacts, floorFacts } from "../../demo/facts.js";
 import { cardStory, currentAt, floorStory, quietStory } from "../../demo/history.js";
-import { LENSES, baht, buildHunt } from "../../demo/hunt.js";
+import { LENSES, baht, buildHunt, frameOf } from "../../demo/hunt.js";
 
 const props = defineProps({
   sample: { type: Object, required: true },
@@ -23,9 +23,7 @@ const lens = computed(() => LENSES.find((l) => l.id === lensId.value));
 const facts = buildFacts(props.sample, props.metres);
 const { shops, halls } = buildHunt(props.sample, props.metres);
 const shopById = new Map(shops.map((s) => [s.id, s]));
-const xs = [...shops.map((s) => s.polygon), ...halls].flat().map((p) => p[0]);
-const ys = [...shops.map((s) => s.polygon), ...halls].flat().map((p) => p[1]);
-const frame = [Math.min(...xs) - 20, Math.min(...ys) - 20, Math.max(...xs) - Math.min(...xs) + 40, Math.max(...ys) - Math.min(...ys) + 40];
+const frame = frameOf(shops, halls);
 
 const cards = computed(() => buildCards(props.sample, { metres: props.metres, decisions: props.decisions }));
 /** How many moves to show when looking back. Null means now, and only then can the board change. */

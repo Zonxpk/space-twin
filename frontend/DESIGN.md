@@ -73,6 +73,13 @@ The words sit in the centre and the product sits below them. The plan stays flat
 
 Keep each step near two thirds of a screen tall, so no step leaves an empty screen. Finish with one link to the board over the same soft gradient as the hero.
 
+## Below the story
+
+- **Small tools (`ToolGrid.vue`).** Four tiles that work: leases by month, a rent to try, the history of one job, and the plan's colours. A tile must do something real on the sample. Do not add a picture of a feature.
+- **One plan for every team (`TeamView.vue`).** Leasing, finance and the site team see the same plan with only their own pins and jobs. The three lists cover every card once.
+- **Fair questions (`Questions.vue`).** Short, honest answers. They say the mall is invented, that nothing is uploaded and that this is a prototype.
+- No logos, prices or quotes. There are no customers and nothing is for sale.
+
 ## Leasing board
 
 The board is the last step of `/demo`, and `/demo#board` opens it directly.

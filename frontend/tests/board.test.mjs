@@ -104,3 +104,10 @@ test('work without a space on the plan does not pull in other work that has none
   const list = [{ id: 'a', shop: null }, { id: 'b', shop: null }];
   assert.deepEqual(ids(fold(list, { shop: null, card: 'a' }).shown), ['a']);
 });
+
+test('every card belongs to exactly one team on the landing page', () => {
+  const source = readFileSync(new URL('../src/components/TeamView.vue', import.meta.url), 'utf8');
+  const work = [...source.matchAll(/work: \[([^\]]+)\]/g)].flatMap((m) => m[1].match(/\w+/g));
+  assert.equal(new Set(work).size, work.length);
+  for (const card of buildCards(load('kanda-riverside'))) assert.ok(work.includes(card.id.split(':')[0]), card.id);
+});

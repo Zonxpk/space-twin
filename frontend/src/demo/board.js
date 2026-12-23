@@ -22,7 +22,12 @@ export const ACTIONS = {
 /** Made-up progress for the known work, so the sample board does not open as one long column. */
 const SAMPLE_START = { renew: ["check", "doing", "waiting", "waiting"], fill: ["doing"] };
 
-export const day = (date) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(date));
+/** Written out because browsers and the build shorten September differently, and prebuilt pages must match. */
+export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const day = (date) => {
+  const [y, m, d] = date.split("-").map(Number);
+  return `${d} ${MONTHS[m - 1]} ${y}`;
+};
 export const RENT_ROLL_DATE = day(AS_OF);
 
 const BILLING = {

@@ -1,5 +1,5 @@
-import { describeUnit, reconcile } from "./plan.js";
-import { TYPES, day } from "./board.js";
+import { AS_OF, describeUnit, reconcile } from "./plan.js";
+import { MONTHS, TYPES, day } from "./board.js";
 
 /** Kiosks in the corridor are this small on the plan. Their rate is not compared with the rate of a full shop. */
 const KIOSK = 100;
@@ -25,14 +25,32 @@ export function buildFacts(sample, metres) {
       rate: isLet ? d.rent / d.billedArea : d.askingRate,
       rent: d.rent,
       ends: isLet ? day(d.expires) : null,
+      months: isLet ? d.months : null,
     };
   });
   const full = units.filter((u) => u.isLet && !u.kiosk);
   return new Map(units.map((u) => [u.id, {
     ...u,
     rate: u.rate && Math.round(u.rate),
-    market: u.kiosk ? null : Math.round(middle(full.filter((o) => o !== u).map((o) => o.rate))),
+    market: u.kiosk ? null : Math.round(middle(full.filter((o) => o !== u).map((o) => o.rate))) || null,
   }]));
+}
+
+const YEAR = 12;
+/** The next twelve months, each with the shops whose lease ends in it, and how many leases end after that. */
+export function leaseMonths(facts) {
+  const shops = [...facts.values()].filter((s) => s.isLet);
+  const [y, m] = AS_OF.split("-").map(Number);
+  const months = Array.from({ length: YEAR }, (_, i) => {
+    const month = (m - 1 + i) % 12;
+    return {
+      id: i,
+      name: MONTHS[month],
+      year: i === 0 || month === 0 ? y + Math.floor((m - 1 + i) / 12) : null,
+      shops: shops.filter((s) => s.months === i),
+    };
+  });
+  return { months, later: shops.filter((s) => s.months >= YEAR).length };
 }
 
 /** What a shop would pay at another rent per sqm. An empty shop earns nothing now, so all of it is new. */

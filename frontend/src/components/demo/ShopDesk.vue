@@ -27,7 +27,7 @@ const facts = computed(() => {
 </script>
 
 <template>
-  <div class="desk">
+  <div class="desk" :class="{ wide: !named }">
     <div v-if="!named" class="who">
       <b>{{ shop.code }}</b><strong>{{ shop.name }}</strong><small v-if="shop.category">{{ shop.category }}</small>
       <button type="button" class="quiet" @click="$emit('close')">Whole floor</button>
@@ -71,9 +71,9 @@ dd { font-size: 15px; line-height: 1.35; font-weight: 650; font-variant-numeric:
 .try p .down { color: #b3203c; }
 input { width: 100%; height: 22px; margin: 0; accent-color: #2b4dff; cursor: pointer; }
 @media (min-width: 981px) and (max-width: 1180px) {
-  .desk { grid-template-columns: 1fr 1fr; gap: 10px 22px; }
+  .wide { grid-template-columns: 1fr 1fr; gap: 10px 22px; }
   .who { grid-column: 1 / -1; }
-  .try { padding: 0; border: 0; }
+  .wide .try { padding: 0; border: 0; }
 }
 @media (max-width: 980px) {
   .quiet { min-height: 44px; padding: 0 14px; }

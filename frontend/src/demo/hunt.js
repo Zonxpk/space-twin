@@ -102,6 +102,14 @@ function shopCard(unit, d) {
   };
 }
 
+/** The part of the scan that holds shops and corridors, with a small margin. */
+export function frameOf(shops, halls) {
+  const points = [...shops.map((s) => s.polygon), ...halls].flat();
+  const [xs, ys] = [0, 1].map((i) => points.map((p) => p[i]));
+  const [x, y] = [Math.min(...xs) - 20, Math.min(...ys) - 20];
+  return [x, y, Math.max(...xs) + 20 - x, Math.max(...ys) + 20 - y];
+}
+
 const NARROWEST = 90;
 /** Where a new wall may go. It stays left of any inside corner, so both halves keep a front on the corridor. */
 function wallRange({ polygon, bounds: [x0, , x1] }) {
@@ -143,6 +151,6 @@ export function buildHunt(sample, metres) {
   return {
     shops,
     halls: readSpaces(sample).filter((s) => !s.lettable).map((s) => s.polygon),
-    hunt: shops.filter((s) => s.problem).sort((a, b) => b.money - a.money),
+    hunt: shops.filter((s) => s.problem).sort((a, b) => Math.abs(b.money) - Math.abs(a.money)),
   };
 }
