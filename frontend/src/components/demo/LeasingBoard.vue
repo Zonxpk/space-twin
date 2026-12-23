@@ -1,9 +1,11 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import CardDetail from "./CardDetail.vue";
+import StoryLine from "./StoryLine.vue";
 import ShopPlan from "../ShopPlan.vue";
 import StatusGlyph from "../StatusGlyph.vue";
-import { COLUMNS, DOING_LIMIT, TYPES, buildCards, fold, layOut, pinsFor } from "../../demo/board.js";
+import { ACTIONS, COLUMNS, DOING_LIMIT, TYPES, buildCards, fold, layOut, pinsFor } from "../../demo/board.js";
+import { cardStory, currentAt, floorStory, quietStory } from "../../demo/history.js";
 import { LENSES, baht, buildHunt } from "../../demo/hunt.js";
 
 const props = defineProps({
@@ -21,7 +23,9 @@ const ys = [...shops.map((s) => s.polygon), ...halls].flat().map((p) => p[1]);
 const frame = [Math.min(...xs) - 20, Math.min(...ys) - 20, Math.max(...xs) - Math.min(...xs) + 40, Math.max(...ys) - Math.min(...ys) + 40];
 
 const cards = computed(() => buildCards(props.sample, { metres: props.metres, decisions: props.decisions }));
-const board = computed(() => layOut(cards.value, moves.value));
+/** How many moves to show when looking back. Null means now, and only then can the board change. */
+const back = ref(null);
+const board = computed(() => layOut(cards.value, back.value === null ? moves.value : moves.value.slice(0, back.value)));
 const columnOf = computed(() => Object.fromEntries(COLUMNS.flatMap((c) => board.value[c.id].map((card) => [card.id, c.id]))));
 
 const opened = ref(null);
@@ -45,6 +49,16 @@ const mine = (c) => c.shop !== null && c.shop === card.value?.shop;
 const atStake = computed(() => baht(cards.value.filter((c) => columnOf.value[c.id] !== "done").reduce((sum, c) => sum + (c.money ?? 0), 0)));
 const nameOf = (id) => COLUMNS.find((c) => c.id === id).name;
 const tone = (c) => shopById.get(c.shop)?.tones[lens.id] ?? "empty";
+const codes = computed(() => Object.fromEntries(cards.value.map((c) => [c.id, { code: c.code, tone: tone(c) }])));
+const floor = computed(() => floorStory(cards.value, moves.value, shops.length));
+const story = computed(() => (card.value ? cardStory(card.value, cards.value, moves.value) : bareShop.value ? quietStory(bareShop.value) : floor.value));
+const action = computed(() => (card.value && back.value === null ? ACTIONS[columnOf.value[card.value.id]] : null));
+const about = computed(() => {
+  const open = cards.value.length - board.value.done.length;
+  if (!card.value && !bareShop.value) return { title: "What happened on this floor", facts: `${open} ${open === 1 ? "job" : "jobs"} open`, value: atStake.value, note: "a month in doubt" };
+  const { title, rows, value, note } = card.value ?? bareShop.value.card;
+  return { title, facts: rows.map((row) => row.join(" ")).join(" · "), value, note: value.startsWith("฿") ? note : "" };
+});
 const factOf = (c) => (c.due ? `Lease ends ${c.due}` : c.type === "fill" ? `Asking ${c.value} a month` : c.money ? `Possibly ${c.value} a month` : c.value);
 const find = (selector) => root.value.querySelector(selector);
 const cardEl = (id) => find(`[data-card="${CSS.escape(id)}"]`);
@@ -80,6 +94,26 @@ const unfold = async (id) => {
 
 const EASE = "cubic-bezier(0.25, 0.9, 0.3, 1)";
 const boxes = (selector, key) => new Map([...root.value.querySelectorAll(selector)].map((el) => [el.dataset[key], { el, box: el.getBoundingClientRect() }]).filter(([, { box }]) => box.width));
+/** Shows the plan and the board as they were after a step of the history. The newest step is now. */
+async function lookAt({ step, card: id, title: name }) {
+  const past = step >= moves.value.length ? null : step;
+  const lead = id ?? opened.value;
+  await slide(() => {
+    back.value = past;
+    menu.value = null;
+    unfolded.value = new Set();
+    if (id) {
+      opened.value = id;
+      bareShop.value = null;
+    }
+  }, lead);
+  if (lead) tab.value = columnOf.value[lead];
+  said.value = past === null ? "" : `Looking back: ${name}`;
+  await nextTick();
+  find('.story [aria-current="step"]')?.focus({ preventScroll: true });
+}
+const toNow = () => lookAt({ step: moves.value.length });
+
 /** Applies a change, then slides every card from where it was to where it is. Cards that fold away fly into their “+n”, and come back out of it. */
 async function slide(apply, leadId) {
   const [cardsBefore, foldsBefore] = [boxes("[data-card]", "card"), boxes("[data-fold]", "fold")];
@@ -119,15 +153,19 @@ function change(next, id) {
     moves.value = next;
     if (!id) return;
     opened.value = id;
+    // The parent owns the moves, so `board` still shows the old ones here.
+    const after = layOut(cards.value, next);
+    tab.value = COLUMNS.find((c) => after[c.id].some((item) => item.id === id)).id;
     bareShop.value = null;
     unfolded.value = new Set();
   }, id);
 }
 async function move(id, to, before) {
   const from = columnOf.value[id];
+  if (back.value !== null) return;
   if (from === to && before === undefined) return;
   const { code } = cards.value.find((c) => c.id === id);
-  await change([...moves.value, { id, to, before }], id);
+  await change([...moves.value, { id, to, before, at: Date.now() }], id);
   said.value = from === to ? `${code} moved within ${nameOf(to)}` : `${code} moved to ${nameOf(to)}`;
   const el = cardEl(id)?.querySelector(".open");
   (el?.offsetParent ? el : find(`[data-tab="${to}"]`))?.focus({ preventScroll: true });
@@ -175,7 +213,7 @@ function skipClick() {
 }
 function onDown(event, id) {
   swallowClick = false;
-  if (event.pointerType === "touch" || event.button !== 0 || event.target.closest(".menu, .move, .detail")) return;
+  if (back.value !== null || event.pointerType === "touch" || event.button !== 0 || event.target.closest(".menu, .move, .detail, .story")) return;
   press = { id, x: event.clientX, y: event.clientY };
 }
 function onMove(event) {
@@ -219,7 +257,8 @@ function onEscape(event) {
     const id = menu.value;
     menu.value = null;
     nextTick(() => cardEl(id)?.querySelector(".move").focus());
-  } else if (card.value || bareShop.value) focusOn(null);
+  } else if (back.value !== null) toNow();
+  else if (card.value || bareShop.value) focusOn(null);
 }
 const cancel = () => { press = null; if (drag.value) change(moves.value); };
 const outside = (event) => { if (!event.target.closest(".menu, .move")) menu.value = null; };
@@ -249,7 +288,7 @@ defineExpose({ focus: (options) => title.value.focus(options) });
 </script>
 
 <template>
-  <div ref="root" class="leasing" :class="{ dragging: drag }">
+  <div ref="root" class="leasing" :class="{ dragging: drag, past: back !== null }">
     <header>
       <div>
         <h2 ref="title" tabindex="-1">Leasing board</h2>
@@ -257,8 +296,8 @@ defineExpose({ focus: (options) => title.value.focus(options) });
       </div>
       <p class="said" role="status">{{ said }}</p>
       <div class="tools">
-        <button type="button" :disabled="!moves.length" @click="undo">Undo</button>
-        <button type="button" :disabled="!moves.length" @click="reset">Reset</button>
+        <button type="button" :disabled="!moves.length || back !== null" @click="undo">Undo</button>
+        <button type="button" :disabled="!moves.length || back !== null" @click="reset">Reset</button>
       </div>
     </header>
 
@@ -273,21 +312,19 @@ defineExpose({ focus: (options) => title.value.focus(options) });
           <li v-for="k in lens.key" :key="k.name"><i :class="k.tone" />{{ k.name }}</li>
         </ul>
       </div>
-      <section v-if="!narrow" class="about-card" aria-label="Selected work">
-        <Transition name="swap" mode="out-in">
-          <div v-if="card || bareShop" :key="card?.id ?? bareShop.id">
-            <h3>{{ card?.title ?? bareShop.card.title }}</h3>
-            <p class="who">{{ card ? `${card.who} · ${nameOf(columnOf[card.id])}` : "No open work on this shop" }}</p>
-            <CardDetail :card="card ?? bareShop.card" :column="card ? columnOf[card.id] : null" @move="move(card.id, $event)" />
+      <button v-if="narrow && back !== null" type="button" class="now" @click="toNow">Looking back. <b>Back to now</b></button>
+      <section v-if="!narrow" class="about-card" aria-label="Selected work and its history">
+        <div :key="card?.id ?? bareShop?.id ?? 'floor'" class="about">
+          <div class="head">
+            <div>
+              <h3>{{ about.title }}</h3>
+              <p class="who">{{ about.facts }} · <b>{{ about.value }}</b> {{ about.note }}</p>
+            </div>
+            <button v-if="back !== null" type="button" class="go now" @click="toNow">Back to now</button>
+            <button v-else-if="action" type="button" class="go" @click="move(card.id, action[1])">{{ action[0] }}</button>
           </div>
-          <div v-else key="all" class="all">
-            <h3>{{ cards.length - board.done.length }} jobs open on this floor</h3>
-            <dl class="sums">
-              <div v-for="(name, type) in TYPES" :key="type"><dt>{{ name }}</dt><dd>{{ cards.filter((c) => c.type === type && columnOf[c.id] !== "done").length }}</dd></div>
-            </dl>
-            <p class="stake">{{ atStake }}<small>a month in doubt, until each lease is checked</small></p>
-          </div>
-        </Transition>
+          <StoryLine :events="story" :current="currentAt(story, back)" :live="moves.length > 0" :codes="card || bareShop ? null : codes" :next="action && action[1] !== 'check' ? card.next : null" @pick="lookAt" />
+        </div>
       </section>
     </div>
 
@@ -337,8 +374,11 @@ defineExpose({ focus: (options) => title.value.focus(options) });
                 <span class="title">{{ item.title }}</span>
                 <span class="fact">{{ factOf(item) }}</span>
               </button>
-              <CardDetail v-if="narrow && item.id === opened" :card="item" :column="c.id" @move="move(item.id, $event)" />
-              <button type="button" class="move" :aria-expanded="menu === item.id" :aria-label="`Move ${item.code}, ${TYPES[item.type]}, to`" @click="toggleMenu(item.id)">Move to</button>
+              <template v-if="narrow && item.id === opened">
+                <CardDetail :card="item" :column="back === null ? c.id : null" @move="move(item.id, $event)" />
+                <StoryLine upright :events="story" :current="currentAt(story, back)" :live="moves.length > 0" @pick="lookAt" />
+              </template>
+              <button type="button" class="move" :disabled="back !== null" :aria-expanded="menu === item.id" :aria-label="`Move ${item.code}, ${TYPES[item.type]}, to`" @click="toggleMenu(item.id)">Move to</button>
               <div v-if="menu === item.id" class="menu" role="group" :aria-label="`Move ${item.code} to`">
                 <button v-for="to in COLUMNS.filter((x) => x.id !== c.id)" :key="to.id" type="button" @click="move(item.id, to.id)">{{ to.name }}</button>
               </div>
@@ -350,6 +390,10 @@ defineExpose({ focus: (options) => title.value.focus(options) });
           <p v-if="!c.all.length" class="none">Nothing here yet</p>
         </section>
       </div>
+      <section v-if="narrow && moves.length" class="floor">
+        <h3>What happened on this floor</h3>
+        <StoryLine upright :events="floor" :current="currentAt(floor, back)" live :codes="codes" @pick="lookAt" />
+      </section>
       <p id="board-keys" class="keys">
         <span>Drag a card, or use its Move to button. On a keyboard, press Shift with the left or right arrow.</span>
         The starting columns for renewals and empty shops are made up, like the mall. Your moves stay in this browser tab.
@@ -379,19 +423,20 @@ header { grid-area: 1 / 2; }
 .soon { background: #ff8a9f; } .mid { background: #ffd65c; } .late { background: #a8e6cb; } .empty { background: #fff; }
 .about-card { min-width: 0; grid-area: 2 / 2; box-sizing: border-box; padding: 16px 22px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(50, 28, 110, 0.12), 0 14px 30px -20px rgba(50, 28, 110, 0.4); }
 .about-card h3 { font-size: 20px; line-height: 1.2; font-weight: 650; letter-spacing: -0.02em; text-wrap: balance; }
-.who { margin: 2px 0 8px; font-size: 14px; color: #55556c; }
-.swap-enter-active, .swap-leave-active { transition: opacity 140ms ease, transform 220ms cubic-bezier(0.3, 0.9, 0.3, 1); }
-.swap-enter-from { opacity: 0; transform: translateY(8px); }
-.swap-leave-to { opacity: 0; }
-
-.all { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
-.all h3 { grid-column: 1 / -1; }
-.sums { margin: 8px 0 0; font-size: 14px; }
-.sums div { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(23, 23, 43, 0.12); }
-.sums dt { color: #55556c; }
-.sums dd { margin: 0; font-weight: 600; }
-.stake { margin-top: 14px; font-size: 27px; line-height: 1.15; font-weight: 700; letter-spacing: -0.03em; }
-.stake small { display: block; margin-top: 4px; font-size: 14px; font-weight: 400; letter-spacing: 0; color: #45455f; }
+.about { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; height: 100%; animation: show 260ms cubic-bezier(0.3, 0.9, 0.3, 1); }
+@keyframes show { from { opacity: 0; transform: translateY(8px); } }
+.head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.who { margin-top: 3px; font-size: 14px; line-height: 1.4; color: #55556c; }
+.who b { font-weight: 650; color: var(--ink); }
+.go { flex: none; min-height: 44px; padding: 0 20px; border-radius: 13px; background: var(--blue); color: #fff; font-size: 15px; font-weight: 600; }
+.go:hover { background: #1c3ce6; }
+.go.now { background: var(--ink); }
+.go.now:hover { background: #33334f; }
+.past .about-card { box-shadow: 0 0 0 2.5px var(--ink); }
+.past .move { visibility: hidden; }
+.past .card { box-shadow: 0 0 0 1px rgba(23, 23, 43, 0.22); background: #fbfaff; }
+.past .card.chosen { box-shadow: 0 0 0 2.5px var(--ink); }
+.past .ring { stroke: var(--ink); }
 
 .board-side { min-width: 0; }
 header { display: flex; align-items: center; gap: 20px; }
@@ -454,6 +499,11 @@ header .said { min-height: 21px; margin: 0 0 0 auto; font-size: 14px; font-weigh
   header > div:first-child { flex: 1; }
   header .said { order: 3; flex-basis: 100%; margin: 0; }
   .fold { min-height: 54px; }
+  .now { display: block; width: 100%; max-width: 620px; min-height: 44px; margin: 8px auto 0; border-radius: 12px; background: var(--ink); color: #fff; font-size: 14px; }
+  .now b { text-decoration: underline; text-underline-offset: 3px; }
+  .card :deep(.story) { padding: 10px 14px 0; border-top: 1px solid rgba(23, 23, 43, 0.12); }
+  .floor { margin-top: 18px; padding: 16px; border-radius: 18px; background: #fff; }
+  .floor h3 { margin-bottom: 12px; font-size: 17px; font-weight: 650; }
   .tools button { min-height: 44px; }
   .tabs { display: flex; gap: 3px; margin-bottom: 10px; padding: 3px; border-radius: 14px; background: #e4e3ee; }
   .tabs button { flex: 1; min-height: 44px; padding: 0 4px; border-radius: 11px; background: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
@@ -472,6 +522,7 @@ header .said { min-height: 21px; margin: 0 0 0 auto; font-size: 14px; font-weigh
 }
 @media (max-width: 980px) and (max-height: 480px) { .top-side { position: static; } .card { scroll-margin: 12px; } }
 @media (prefers-reduced-motion: reduce) {
-  .swap-enter-active, .swap-leave-active, .card, .column, .fold { transition: none; }
+  .card, .column, .fold { transition: none; }
+  .about { animation: none; }
 }
 </style>

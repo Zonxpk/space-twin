@@ -11,6 +11,14 @@ export const DOING_LIMIT = 3;
 export const TYPES = { billing: "Billing", renew: "Renewal", fill: "Empty shop" };
 const RENEW_WITHIN = 6;
 
+/** The button that moves a card on from each column. */
+export const ACTIONS = {
+  check: ["Accept and start", "doing"],
+  doing: ["Sent, now waiting", "waiting"],
+  waiting: ["Mark as done", "done"],
+  done: ["Open it again", "check"],
+};
+
 /** Made-up progress for the known work, so the sample board does not open as one long column. */
 const SAMPLE_START = { renew: ["check", "doing", "waiting", "waiting"], fill: ["doing"] };
 
@@ -25,6 +33,18 @@ const BILLING = {
   nospace: ({ row }) => [`Find ${row.code} on the plan`, "Check if the shop moved or closed, then correct the rent roll."],
 };
 
+/** How Space Twin got to each finding, as [what, from where]. */
+const PAST = {
+  area: ({ unit, row }) => {
+    const gap = Math.round((unit.area - row.billedArea) * 10) / 10;
+    return [[`${row.code} read`, "scan"], [`Measured ${sqm(unit.area)}`, "scan"], [`${sqm(Math.abs(gap))} ${gap > 0 ? "not billed" : "too much billed"}`, "rent roll"]];
+  },
+  label: ({ unit, row }) => [["Label too worn", "scan"], [`Measured ${sqm(unit.area)}`, "scan"], [`Area fits ${row.code}`, "rent roll"]],
+  merged: ({ unit, row, partner }) => [[`${row.code} read`, "scan"], [`Measured ${sqm(unit.area)}`, "scan"], [`Fits ${row.code} and ${partner.code}`, "rent roll"]],
+  norecord: ({ unit }) => [["Space traced", "scan"], [`Measured ${sqm(unit.area)}`, "scan"], ["No row for it", "rent roll"]],
+  nospace: ({ row }) => [[`${row.code} is listed`, "rent roll"], ["No space fits it", "scan"]],
+};
+
 function billingCard(issue) {
   const [title, next] = BILLING[issue.kind](issue);
   const { rows, value, note } = describeIssue(issue);
@@ -35,6 +55,7 @@ function billingCard(issue) {
     code: issue.row?.code ?? issue.unit.label ?? "?",
     who: issue.row?.tenant ?? "No tenant on record",
     title, rows, value, note, next,
+    past: PAST[issue.kind](issue),
     money: Math.abs(issue.monthly ?? 0),
     start: !issue.decision ? "check" : issue.decision === "raise" ? "doing" : "done",
   };
@@ -52,6 +73,7 @@ function renewCard({ unit, d, row }, i) {
     value: baht(d.rent),
     note: "a month ends with this lease",
     next: "Ask the tenant if they plan to stay, then agree the new rent and dates.",
+    past: [[`Measured ${sqm(d.area)}`, "scan"], [`Lease ends ${day(row.expires)}`, "rent roll"]],
     due: day(row.expires),
     start: SAMPLE_START.renew[i] ?? "check",
   };
@@ -68,6 +90,7 @@ function fillCard({ unit, d, row }, i) {
     rows: [["Measured", sqm(d.area)], ["Asking rent per sqm", baht(row.rate)]],
     value: baht(d.area * row.rate),
     note: "a month at the asking rent",
+    past: [[`Measured ${sqm(d.area)}`, "scan"], ["No tenant", "rent roll"]],
     next: "List the shop with its measured area and asking rent, then book viewings.",
     start: SAMPLE_START.fill[i] ?? "check",
   };

@@ -137,7 +137,7 @@ onBeforeUnmount(() => watcher?.disconnect());
       :transform="`translate(${pin.x} ${pin.y}) scale(${k * (pin.chosen ? 1.18 : 1)})`"
       @click="live && emit('pin', pin)"
     >
-      <g class="pop"><StatusGlyph :status="pin.status" /></g>
+      <g :key="pin.status" class="pop"><StatusGlyph :status="pin.status" /></g>
     </g>
   </svg>
 </template>

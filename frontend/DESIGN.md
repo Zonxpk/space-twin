@@ -82,9 +82,12 @@ The board is the last step of `/demo`, and `/demo#board` opens it directly.
 - **Pins:** one per card. To check is dark with a question mark, Doing is yellow with a play mark, Waiting is white with a pause mark, Done is green with a tick.
 - **Moving a card:** drag it, use “Move to”, or press Shift with the left or right arrow. Undo and Reset are always in view. More than three cards in Doing shows a warning but blocks nothing.
 - **Made-up progress is labelled.** Renewals and empty shops start in different columns so the board is not one long list, and the page says so.
-- **Plan on top, board below, 40 to 60.** Below the steps, the plan and the picked shop's details take about 40% of the screen height and the board takes 60%. The title and details sit beside the plan.
+- **Plan on top, board below, 40 to 60.** Below the steps, the plan and the history panel take about 40% of the screen height and the board takes 60%. The title and the panel sit beside the plan.
 - **Picking a shop filters the board.** All of its cards stay, outlined in blue, and the rest of each column folds into “+n”. Pick it again or press Escape to clear. With nothing picked, a column of five or more shows three cards and “+n”.
-- **On a phone** the plan stays on top and the columns become four tabs.
+- **The panel tells the story.** With a shop picked it shows how Space Twin found the job, each move since, and the next step. With nothing picked it shows the whole floor. Older steps fold into “+n earlier”. The history is worked out from the list of moves in `history.js`, never stored twice.
+- **Looking back is safe.** Picking an older step shows the plan and the board at that moment, with dark outlines instead of blue. Nothing can be changed until “Back to now” or Escape.
+- **An honest log.** Only “Space Twin” and “You” act in it. Made-up starting columns say so, and only real moves carry a time.
+- **On a phone** the history sits inside the open card and below the board. The plan stays on top and the columns become four tabs.
 
 ## Colour
 

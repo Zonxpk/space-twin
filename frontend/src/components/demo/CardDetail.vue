@@ -1,16 +1,11 @@
 <script setup>
 import { computed } from "vue";
+import { ACTIONS } from "../../demo/board.js";
 
 const props = defineProps({ card: { type: Object, required: true }, column: { type: String, default: null } });
 defineEmits(["move"]);
 
-const NEXT = {
-  check: ["Accept and start", "doing"],
-  doing: ["Sent, now waiting", "waiting"],
-  waiting: ["Mark as done", "done"],
-  done: ["Open it again", "check"],
-};
-const action = computed(() => NEXT[props.column]);
+const action = computed(() => ACTIONS[props.column]);
 </script>
 
 <template>
@@ -42,15 +37,4 @@ dd { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 13px; background: #2b4dff; color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 button:hover { background: #1c3ce6; }
 button:focus-visible { outline: 3px solid #17172b; outline-offset: 2px; }
-@media (min-width: 981px) {
-  .detail { grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }
-  .act { grid-column: 2; grid-row: 1 / 3; gap: 10px; }
-  .value { font-size: 22px; }
-  button { justify-self: start; min-width: 200px; }
-}
-@media (min-width: 1240px) {
-  .detail { grid-template-columns: 1fr 0.85fr 1.3fr; }
-  .act { grid-column: 3; grid-row: 1; }
-  .value { padding-top: 6px; }
-}
 </style>
