@@ -1,42 +1,26 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { ref } from "vue";
 import { RouterLink } from "vue-router";
+import AccessForm from "../components/AccessForm.vue";
 import Hero from "../components/Hero.vue";
 import PlanStory from "../components/PlanStory.vue";
 import Questions from "../components/Questions.vue";
 import SiteFooter from "../components/SiteFooter.vue";
 import TeamView from "../components/TeamView.vue";
 import ToolGrid from "../components/ToolGrid.vue";
+import { ACCESS_KEY } from "../access.js";
 import { buildCards } from "../demo/board.js";
 import { samples } from "../demo/samples.js";
 
 const sample = samples[0];
 const jobs = buildCards(sample).length;
 
-const accessOpen = ref(false);
-const email = ref("");
-const company = ref("");
-const submitted = ref(false);
+const access = ref(null);
 
-function onWhitelist() {
-  if (!email.value.includes("@")) return;
-  submitted.value = true;
-}
-function openAccess() {
-  accessOpen.value = true;
-}
-function closeAccess() {
-  accessOpen.value = false;
-}
 function showStory() {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   document.querySelector("#how").scrollIntoView({ behavior: still ? "auto" : "smooth" });
 }
-function onKeydown(event) {
-  if (event.key === "Escape" && accessOpen.value) closeAccess();
-}
-onMounted(() => window.addEventListener("keydown", onKeydown));
-onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 </script>
 
 <template>
@@ -48,7 +32,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
       </a>
       <div class="nav-actions">
         <RouterLink class="nav-link" to="/demo">Demo</RouterLink>
-        <button class="solid compact" type="button" @click="openAccess">Request access</button>
+        <button v-if="ACCESS_KEY" class="solid compact" type="button" @click="access.open()">Request access</button>
       </div>
     </nav>
 
@@ -63,36 +47,14 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
         <p>Open the sample board, move a card and watch its pin change.</p>
         <div>
           <RouterLink class="solid large" to="/demo#board">Open the leasing board</RouterLink>
-          <button class="nav-link large" type="button" @click="openAccess">Request access</button>
+          <button v-if="ACCESS_KEY" class="nav-link large" type="button" @click="access.open()">Request access</button>
         </div>
       </section>
     </main>
 
     <SiteFooter />
 
-    <aside v-if="accessOpen" class="sheet" role="dialog" aria-modal="true" aria-labelledby="access-title" @click.self="closeAccess">
-      <div class="card">
-        <button class="close" type="button" aria-label="Close access request" @click="closeAccess">×</button>
-        <p class="eyebrow">Invite-only preview</p>
-        <h2 id="access-title">Bring us a floorplan.</h2>
-        <p>Request access with a work email and the property you operate. The conversion engine is not exposed on this public page.</p>
-        <form v-if="!submitted" @submit.prevent="onWhitelist">
-          <label>
-            <span>Work email</span>
-            <input v-model="email" type="email" required autocomplete="email" placeholder="you@company.com" />
-          </label>
-          <label>
-            <span>Property</span>
-            <input v-model="company" type="text" autocomplete="organization" placeholder="Property or portfolio" />
-          </label>
-          <button class="solid large" type="submit">Join the whitelist</button>
-        </form>
-        <div v-else class="success" role="status">
-          <span aria-hidden="true">✓</span>
-          <p><strong>You’re on the list.</strong><br />We recorded {{ email }}.</p>
-        </div>
-      </div>
-    </aside>
+    <AccessForm v-if="ACCESS_KEY" ref="access" />
   </div>
 </template>
 
@@ -165,8 +127,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 }
 
 .nav-link,
-.solid,
-.close {
+.solid {
   border: 0;
   font: inherit;
   cursor: pointer;
@@ -225,21 +186,11 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 
 .solid:focus-visible,
 .nav-link:focus-visible,
-.brand:focus-visible,
-.close:focus-visible,
-input:focus-visible {
+.brand:focus-visible {
   outline: 3px solid rgba(17, 18, 22, 0.3);
   outline-offset: 3px;
 }
 
-.eyebrow {
-  margin: 0 0 18px;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 620;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
-}
 
 .finish {
   position: relative;
@@ -281,119 +232,6 @@ input:focus-visible {
   gap: 8px 16px;
 }
 
-.sheet {
-  position: fixed;
-  z-index: 100;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgba(12, 13, 16, 0.45);
-  backdrop-filter: blur(18px);
-}
-
-.card {
-  position: relative;
-  width: min(520px, 100%);
-  padding: 38px;
-  border: 1px solid rgba(20, 20, 24, 0.08);
-  border-radius: 26px;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 34px 100px rgba(0, 0, 0, 0.2);
-}
-
-.card .eyebrow {
-  margin-bottom: 13px;
-}
-
-.card h2 {
-  margin: 0;
-  padding-right: 34px;
-  font-size: clamp(36px, 6vw, 54px);
-  font-weight: 620;
-  letter-spacing: -0.06em;
-  line-height: 0.98;
-}
-
-.card > p:not(.eyebrow) {
-  margin: 20px 0 28px;
-  color: var(--muted);
-  line-height: 1.55;
-}
-
-.close {
-  position: absolute;
-  top: 18px;
-  right: 18px;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: #f0f0f2;
-  color: #686970;
-  font-size: 22px;
-  line-height: 1;
-}
-
-form {
-  display: grid;
-  gap: 14px;
-}
-
-label {
-  display: grid;
-  gap: 7px;
-  color: #6f7076;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-input {
-  width: 100%;
-  height: 48px;
-  padding: 0 14px;
-  border: 1px solid #d8d8dc;
-  border-radius: 12px;
-  background: #fafafa;
-  color: #111216;
-  font: inherit;
-  font-size: 14px;
-}
-
-form .solid {
-  margin-top: 6px;
-}
-
-.success {
-  display: flex;
-  margin-top: 28px;
-  padding: 17px;
-  gap: 12px;
-  align-items: center;
-  border-radius: 14px;
-  background: #f2f2f4;
-}
-
-.success > span {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 50%;
-  background: #17181c;
-  color: #fff;
-}
-
-.success p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.success strong {
-  color: var(--ink);
-}
-
 @media (max-width: 680px) {
   .bar {
     padding: 18px;
@@ -407,10 +245,6 @@ form .solid {
     padding: 84px 20px 100px;
   }
 
-  .card {
-    padding: 30px 22px 24px;
-    border-radius: 20px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

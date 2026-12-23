@@ -47,7 +47,7 @@ Confirmed in code/docs:
 
 **Decided:** the site is a portfolio demo, not a product for sale. Search pages exist to learn which problem people look for.
 
-**Undecided:** which audience is legally/commercially primary; accessibility standard; waitlist backend (form is client-side only in the landing).
+**Undecided:** which audience is legally/commercially primary; accessibility standard.
 
 ## Brand Commitments
 
