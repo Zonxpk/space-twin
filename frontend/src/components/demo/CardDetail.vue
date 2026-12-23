@@ -39,4 +39,5 @@ dd { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 13px; background: #2b4dff; color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 button:hover { background: #1c3ce6; }
 button:focus-visible { outline: 3px solid #17172b; outline-offset: 2px; }
+@media (min-width: 981px) { button { justify-self: start; min-width: 240px; } }
 </style>

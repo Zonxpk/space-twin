@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { COLUMNS, buildCards, layOut, pinsFor } from '../src/demo/board.js';
+import { COLUMNS, buildCards, fold, layOut, pinsFor } from '../src/demo/board.js';
 import { readSpaces } from '../src/demo/plan.js';
 
 const load = (id) => JSON.parse(readFileSync(new URL(`../src/demo/samples/${id}.json`, import.meta.url)));
@@ -81,4 +81,26 @@ test('every sample builds a board with unique cards on real shops, even at a wro
       }
     }
   }
+});
+
+test('picking a shop keeps all of its work on show and folds the rest', () => {
+  const board = layOut(cards);
+  const shop = cards.find((c) => c.code === 'G-04').shop;
+  const { shown, rest } = fold(board.check, { shop, card: 'renew:G-04' });
+  assert.deepEqual(shown.map((c) => c.code), ['G-04', 'G-04']);
+  assert.equal(shown.length + rest.length, board.check.length);
+  assert.equal(fold(board.doing, { shop, card: 'renew:G-04' }).rest.length, board.doing.length);
+  assert.equal(fold(board.check, { shop, card: 'renew:G-04' }, true).rest.length, 0);
+});
+
+test('with nothing picked a long column shows its first three cards and a short one shows all', () => {
+  const { shown, rest } = fold(cards);
+  assert.deepEqual(ids(shown), ids(cards.slice(0, 3)));
+  assert.equal(rest.length, cards.length - 3);
+  assert.equal(fold(cards.slice(0, 4)).rest.length, 0);
+});
+
+test('work without a space on the plan does not pull in other work that has none', () => {
+  const list = [{ id: 'a', shop: null }, { id: 'b', shop: null }];
+  assert.deepEqual(ids(fold(list, { shop: null, card: 'a' }).shown), ['a']);
 });

@@ -113,3 +113,15 @@ export function layOut(cards, moves = []) {
 /** One pin per card, so a shop with two jobs carries two pins. */
 export const pinsFor = (board) =>
   COLUMNS.flatMap(({ id }) => board[id].filter((c) => c.shop).map((c) => ({ id: c.id, shop: c.shop, status: id })));
+
+const AT_REST = 3;
+/**
+ * Which cards of one column are on show. With a shop picked, its own work stays and the rest folds into “+n”.
+ * With nothing picked, a long column shows its first cards. A fold always hides at least two when nothing is picked.
+ */
+export function fold(list, focus, open = false) {
+  if (open) return { shown: list, rest: [] };
+  if (!focus) return list.length > AT_REST + 1 ? { shown: list.slice(0, AT_REST), rest: list.slice(AT_REST) } : { shown: list, rest: [] };
+  const mine = (c) => c.id === focus.card || (c.shop !== null && c.shop === focus.shop);
+  return { shown: list.filter(mine), rest: list.filter((c) => !mine(c)) };
+}

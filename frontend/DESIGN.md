@@ -57,12 +57,13 @@ It is a portfolio demo with saved, made-up data. It is not a product for sale.
 The words sit in the centre and the product sits below them. The plan stays flat and sharp, on a real sample scan. Controls float over it as glass.
 
 - **Strong colour belongs to the shops.** It always means something: shop type, rent or lease left, with a key in the bar. Dashed white means no tenant. Codes and names stay readable without colour.
-- **Blue means selected or next. Red-pink (`#ff3366`) means “look here”.** Use red-pink only for the Space Twin cursor and the unbilled gap.
+- **Blue means selected or next. Red-pink (`#ff3366`) means “look here”.** Use red-pink only for the Space Twin cursor, the cut it makes and the unbilled gap.
 - **The gradient is a glimpse.** Soft orange on the left runs to purple-blue on the right, with fine grain, behind the plan only. Keep it near 10 to 20% of the first screen.
 - **Two pieces of glass at most:** the panel and the bar. Keep the tint solid enough for small text.
 - **The hunt has an end.** One problem is already open, the rest wait under pins, and finding them all leads to `/demo`.
-- **The plan plays one short edit, twice.** The cursor selects G-03 at the size billed, pulls its wall to the traced line while the area and rent update, and the shop lands as a card in the panel. `attract.js` works out every frame from the time alone. It pauses off screen, stops for good at the first touch or key press, and does not run with reduced motion.
-- **The visitor can make the same edit.** The wall has a handle for mouse, touch and arrow keys, and “Put the wall back” undoes it. The panel calls it an outline, never a measurement.
+- **The plan plays one short edit, twice.** The cursor opens G-03, whose card flies to the panel. Then it cuts G-01 in two: the line runs down the room, the halves knock apart, and the cursor drags the new wall while both areas and the rent update. `attract.js` works out every frame from the time alone. It pauses off screen, stops for good at the first touch or key press, and does not run with reduced motion.
+- **Never drag a traced wall.** Space Twin finds the walls, so a person does not redraw them. What a person decides is a split. Shops with room for it have a “Split this shop” button, and the new wall has a handle for mouse, touch and arrow keys. “Join it again” undoes it.
+- **A split shows its assumption.** The tenant keeps the left part at the same rent per sqm. The right part is priced at the middle rate of the other shops, and the panel says so. The amount can be negative.
 - **On a phone the whole plan comes first.** Codes and pins grow as the plan shrinks, and shop names hide when there is no room. A tap zooms in and “Whole plan” goes back.
 - **Figures come from `src/demo/hunt.js`.** Never type them in. Say “possibly unbilled”, because only the lease can settle it. Label the cursor “Space Twin”, never an invented person.
 
@@ -81,6 +82,8 @@ The board is the last step of `/demo`, and `/demo#board` opens it directly.
 - **Pins:** one per card. To check is dark with a question mark, Doing is yellow with a play mark, Waiting is white with a pause mark, Done is green with a tick.
 - **Moving a card:** drag it, use “Move to”, or press Shift with the left or right arrow. Undo and Reset are always in view. More than three cards in Doing shows a warning but blocks nothing.
 - **Made-up progress is labelled.** Renewals and empty shops start in different columns so the board is not one long list, and the page says so.
+- **Plan on top, board below.** The picked shop's details sit beside the plan. The plan shrinks on short screens so the top of the board stays in view.
+- **Picking a shop filters the board.** All of its cards stay, outlined in blue, and the rest of each column folds into “+n”. Pick it again or press Escape to clear. With nothing picked, a column of five or more shows three cards and “+n”.
 - **On a phone** the plan stays on top and the columns become four tabs.
 
 ## Colour
@@ -88,7 +91,7 @@ The board is the last step of `/demo`, and `/demo#board` opens it directly.
 - `paper #ffffff` is the page, and `soft #f5f5f7` is the demo workspace.
 - `ink #0b0b0f` is for headlines and the main button. `plan-ink #17172b` is for walls, labels and pins.
 - `selected #2b4dff` marks what is selected or comes next.
-- `look-here #ff3366` is only for the Space Twin cursor and the unbilled gap.
+- `look-here #ff3366` is only for the Space Twin cursor, its cut and the unbilled gap.
 
 ## Type
 
@@ -96,7 +99,7 @@ Use one stack: Inter first, then system fonts. Use 13px as the smallest text, ex
 
 ## Motion
 
-- Motion shows cause: a wall is pulled, a shop becomes a card, a card changes its pin.
+- Motion shows cause: a room is cut, a shop becomes a card, a card changes its pin, a stack opens.
 - Cards slide from where they were to where they are. They do not fade out and in.
 - Nothing loops for ever. Everything stops with reduced motion, and the finished state stays readable.
 
