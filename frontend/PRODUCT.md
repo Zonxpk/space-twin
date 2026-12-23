@@ -42,9 +42,12 @@ Confirmed in code/docs:
 - PDF → image (pdfjs), Konva visualization, TanStack Query, generated OpenAPI client.
 - Backend: `POST /api/v1/upload`, `process/edges`, `process/edges-json`, `process/crop`, `GET /ws`.
 - Entities: Floorplan, Room (name, coords, status), ContentBox, Status.
-- Current router: `/` → landing only.
+- Current router: `/` landing, `/demo` sandbox demo, `/guides/*` and `/th/*` search pages. All are prerendered at build time.
+- `/demo` uses saved results for invented malls. The live conversion engine stays off the public site.
 
-**Undecided:** whether design work optimizes the waitlist landing, the full pipeline app, or both; which audience is legally/commercially primary; accessibility standard; waitlist backend (form is client-side only in the landing).
+**Decided:** the site is a portfolio demo, not a product for sale. Search pages exist to learn which problem people look for.
+
+**Undecided:** which audience is legally/commercially primary; accessibility standard.
 
 ## Brand Commitments
 

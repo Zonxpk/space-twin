@@ -4,7 +4,25 @@ Space Twin converts floorplan inputs into interactive Digital Twin experiences u
 
 Space Twin is built for teams that need to move from static plans to operational insight faster. Instead of spending days manually interpreting layouts, stakeholders can turn floorplan documents into navigable digital spaces that support planning, communication, and execution.
 
-Live demo: https://space-twin.vercel.app/
+Live site: https://space-twin.vercel.app/
+
+## The demo
+
+`/demo` checks three invented mall floors against their rent rolls. It needs no backend, account or upload.
+
+1. `pipeline/build.py` draws each plan, damages it, then reads it with OCR (RapidOCR) and traces it with OpenCV. It saves what it found, mistakes included, along with accuracy scores against the original geometry.
+2. `frontend/src/demo/plan.js` runs in the browser. Fixed rules link units to the rent roll, hold anything uncertain for a person, and work out the totals.
+3. `frontend/src/demo/board.js` turns the findings, the leases that end soon and the empty shops into cards on a leasing board. Each card is a pin on the plan. `/demo#board` opens it directly.
+
+Rebuild the saved results with [uv](https://docs.astral.sh/uv/):
+
+```sh
+uv run pipeline/build.py --debug
+```
+
+`--debug` also writes overlays to `pipeline/out/`. Accuracy on these plans says little about real drawings, which are harder.
+
+The demo does not call Gemini. The backend below does, for uploaded plans.
 
 ![Space Twin Screenshot](./frontend/public/space-twin-screenshot.png)
 
@@ -53,6 +71,7 @@ Backend runs on `http://localhost:8080`.
 cd frontend
 npm install
 npm run dev
+npm test
 ```
 
 Frontend runs on `http://localhost:5173`.
