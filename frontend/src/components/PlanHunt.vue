@@ -1,30 +1,37 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from "vue";
 import { RouterLink } from "vue-router";
 import ShopPlan from "./ShopPlan.vue";
-import { LENSES, buildHunt, tryWall } from "../demo/hunt.js";
-import { HANDLE_AT, LENGTH, attract, restBy } from "../demo/attract.js";
+import { LENSES, buildHunt, sqm } from "../demo/hunt.js";
+import { HANDLE_AT, HIT, LENGTH, STRIKE, attract, restBy, restWall, strike } from "../demo/attract.js";
+import { splitShop } from "../demo/split.js";
 
 const props = defineProps({ sample: { type: Object, required: true } });
 
 const { shops, halls, hunt } = buildHunt(props.sample);
+/** The largest room that can be split is the one the hero cuts. */
+const room = shops.filter((s) => s.split).sort((a, b) => b.area - a.area)[0];
 const WIDE = [40, 166, 1920, 1120];
 const FIT = [80, 176, 1840, 1056];
 const CLOSE = [1000, 574];
 
 const lens = ref(LENSES[0]);
 const found = reactive(new Set([hunt[0].id]));
-const selected = ref(hunt[0]);
+const selected = shallowRef(room);
+const half = ref(null);
 const phase = ref("ready");
 const playing = ref(false);
-const share = ref(1);
+/** The new wall: where it is, how much of its line is drawn, and how far the halves are knocked apart. */
+const cut = ref(restWall(room));
+const drawn = ref(1);
+const apart = ref(0);
 const pressed = ref(false);
 const pulling = ref(false);
 const carded = reactive(new Set([hunt[0].id]));
 const lead = ref(null);
 const root = ref(null);
 const sheet = ref(null);
-const guide = ref(hunt[0]);
+const guide = shallowRef(room);
 const guided = ref(true);
 const narrow = ref(false);
 const frame = ref(WIDE);
@@ -37,37 +44,39 @@ const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matche
 const unread = computed(() => new Set(shops.filter((s) => !s.readable && !found.has(s.id)).map((s) => s.id)));
 const pins = computed(() => (phase.value === "ready" || phase.value === "look" ? hunt.filter((s) => !found.has(s.id)).map((s) => ({ id: s.id, shop: s.id, status: "check" })) : []));
 const allFound = computed(() => found.size === hunt.length);
-const tried = computed(() => tryWall(selected.value, share.value));
-const card = computed(() => tried.value.card);
+const halves = computed(() => (cut.value !== null && drawn.value === 1 ? splitShop(selected.value, cut.value) : null));
+const shown = computed(() => {
+  if (!halves.value) return shops;
+  const parts = halves.value.parts.map((p, i) => ({ ...p, shift: apart.value * (i ? 1 : -1) }));
+  return [...shops.filter((s) => s !== selected.value), ...parts];
+});
+const outlined = computed(() => (halves.value ? shown.value.slice(-2) : [selected.value]));
+const card = computed(() => halves.value?.card ?? selected.value.card);
 const bars = computed(() => {
   if (!card.value.bars) return null;
   const [billed, area] = card.value.bars;
   const most = Math.max(billed, area);
   return { "--billed": `${(billed / most) * 100}%`, "--plan": `${(area / most) * 100}%`, "--share": `${Math.min(1, billed / area) * 100}%` };
 });
-const box = computed(() => {
-  const [x0, y0, wall, y1] = selected.value.bounds;
-  const x1 = x0 + (wall - x0) * share.value;
-  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0, corners: [[x0, y0], [x1, y0], [x0, y1], [x1, y1]] };
-});
-/** The area tag hangs below the shop. On a small plan it sits inside, starting at the left wall, so it covers no codes. */
-function tagAt(k) {
-  const { x, y, width, height } = box.value;
-  if (k < 1.4 || height < 200) return [x + width / 2, y + height + 35 * k];
-  return [Math.min(x + 76 * k, FIT[0] + FIT[2] - 80 * k), y + height * 0.71];
+/** The area tag hangs below a shop, or on a small plan inside it, so it covers no codes. Halves carry theirs at the top. */
+function tagAt({ bounds: [x0, y0, x1, y1], shift = 0, of }, k) {
+  const roomy = k < 1.4;
+  if (of) return [(x0 + x1) / 2 + shift, roomy ? y0 + 38 : y0 + (y1 - y0) * 0.5];
+  if (roomy || y1 - y0 < 200) return [(x0 + x1) / 2, y1 + 35 * k];
+  return [Math.min(x0 + 76 * k, FIT[0] + FIT[2] - 80 * k), y0 + (y1 - y0) * 0.71];
 }
-/** The strip between the size billed and the outline. */
+const points = (polygon) => polygon.map((p) => p.join(",")).join(" ");
+/** The strip between the size billed and the traced wall. */
 const gap = computed(() => {
-  const { edit, bounds: [x0, y0, x1, y1], area } = selected.value;
-  if (!edit || !card.value.bars) return null;
-  const from = x0 + (x1 - x0) * (edit.billed / area);
-  const to = x0 + (x1 - x0) * share.value;
-  return to > from ? { x: from, y: y0, width: to - from, height: y1 - y0 } : null;
+  const { billed, bounds: [x0, y0, x1, y1], area } = selected.value;
+  if (!billed || !card.value.bars || billed >= area) return null;
+  const from = x0 + (x1 - x0) * (billed / area);
+  return { x: from, y: y0, width: x1 - from, height: y1 - y0 };
 });
 const aside = computed(() => selected.value.bounds[2] > 1500 && selected.value.bounds[1] < 600);
 const cursor = computed(() => {
   const [x0, y0, x1, y1] = guide.value.bounds;
-  const at = lead.value ?? (guide.value.id === hunt[0].id ? restBy(hunt[0].bounds) : [x0 + (x1 - x0) * 0.74, y0 + (y1 - y0) * (y0 > 700 ? 0.2 : 0.72)]);
+  const at = lead.value ?? (guide.value === room ? restBy(room) : [x0 + (x1 - x0) * 0.74, y0 + (y1 - y0) * (y0 > 700 ? 0.2 : 0.72)]);
   const [left, top, width, height] = frame.value;
   return { left: `${((at[0] - left) / width) * 100}%`, top: `${((at[1] - top) / height) * 100}%` };
 });
@@ -96,6 +105,7 @@ function show(shop, instant) {
 
 /** The shop lifts off the plan and lands as a card in the panel. */
 async function send(shop) {
+  carded.delete(shop.id);
   await nextTick();
   const slot = root.value?.querySelector(`[data-slot="${hunt.indexOf(shop)}"]`);
   const drawing = root.value?.querySelector(`[data-shop="${shop.id}"] polygon`);
@@ -120,16 +130,17 @@ let clock = 0;
 let ticker;
 let inView = true;
 function draw() {
-  const now = attract(clock, hunt[0]);
+  const now = attract(clock, hunt[0], room);
   phase.value = now.phase;
   lead.value = now.cursor;
   pressed.value = now.pressed;
-  share.value = now.share;
-  if (now.phase !== "ready") return;
-  if (!now.carded) { carded.delete(hunt[0].id); sent = false; }
-  else if (!sent) { sent = true; if (!carded.has(hunt[0].id)) send(hunt[0]); }
+  selected.value = now.room ? room : hunt[0];
+  cut.value = now.cut;
+  drawn.value = now.drawn;
+  apart.value = now.apart;
+  if (!now.found) { found.delete(hunt[0].id); carded.delete(hunt[0].id); }
+  else if (!found.has(hunt[0].id)) { found.add(hunt[0].id); send(hunt[0]); }
 }
-let sent = true;
 function play(last) {
   ticker = requestAnimationFrame((now) => {
     if (inView && !document.hidden) clock += Math.min(50, now - last);
@@ -146,43 +157,81 @@ function stopPlaying() {
   phase.value = "ready";
   lead.value = null;
   pressed.value = false;
-  share.value = 1;
-  if (!sent || clock < 5500) carded.add(hunt[0].id);
+  selected.value = room;
+  place(restWall(room));
+  found.add(hunt[0].id);
+  if (clock < HIT) carded.add(hunt[0].id);
 }
 
-function pull(to) {
+let blow;
+function place(x) {
+  cancelAnimationFrame(blow);
+  cut.value = x;
+  drawn.value = 1;
+  apart.value = 0;
+}
+/** Cuts the open shop in two, with the same strike as the self-playing edit. */
+function split() {
   guided.value = false;
-  const wide = Math.min(1.15, Math.max(0.7, to));
-  share.value = Math.abs(wide - 1) < 0.02 ? 1 : wide;
+  const { low, high } = selected.value.split;
+  const x = (low + high) / 2;
+  if (still()) return place(x);
+  const start = performance.now();
+  cut.value = x;
+  drawn.value = 0;
+  const tick = (now) => {
+    const ms = Math.max(0, now - start);
+    if (ms >= STRIKE) return place(x);
+    ({ drawn: drawn.value, apart: apart.value } = strike(ms));
+    blow = requestAnimationFrame(tick);
+  };
+  blow = requestAnimationFrame(tick);
+}
+function join() {
+  guided.value = false;
+  half.value = null;
+  place(null);
+}
+function pull(to) {
+  const { low, high } = selected.value.split;
+  guided.value = false;
+  place(clamp(to, low, high));
 }
 let grabbedAt = 0;
 function onGrab(event) {
   event.currentTarget.setPointerCapture(event.pointerId);
   pulling.value = true;
-  grabbedAt = drawingX(event) - (box.value.x + box.value.width);
+  grabbedAt = drawingX(event) - cut.value;
 }
 function drawingX(event) {
   const svg = event.currentTarget.ownerSVGElement;
   return new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse()).x;
 }
 function onPull(event) {
-  if (!pulling.value) return;
-  const [x0, , x1] = selected.value.bounds;
-  pull((drawingX(event) - grabbedAt - x0) / (x1 - x0));
+  if (pulling.value) pull(drawingX(event) - grabbedAt);
 }
 function onHandleKey(event) {
-  const by = { ArrowRight: 0.03, ArrowUp: 0.03, ArrowLeft: -0.03, ArrowDown: -0.03 }[event.key];
-  if (event.key === "Escape") share.value = 1;
+  const by = { ArrowRight: 10, ArrowUp: 10, ArrowLeft: -10, ArrowDown: -10 }[event.key];
+  if (event.key === "Escape") return toggleSplit();
   if (!by) return;
   event.preventDefault();
   event.stopPropagation();
-  pull(share.value + by);
+  pull(cut.value + by);
+}
+const splitter = ref(null);
+/** The handle goes away with the wall, so focus moves to the button that brings it back. */
+async function toggleSplit() {
+  if (cut.value === null) return split();
+  join();
+  await nextTick();
+  splitter.value?.focus({ preventScroll: true });
 }
 
 function pick(shop) {
   stopPlaying();
+  if (shop.of) return (half.value = shop.id);
   guided.value = false;
-  share.value = 1;
+  join();
   selected.value = shop;
   if (shop.problem && !found.has(shop.id)) {
     found.add(shop.id);
@@ -219,6 +268,7 @@ onBeforeUnmount(() => {
   watcher?.disconnect();
   cancelAnimationFrame(ticker);
   cancelAnimationFrame(flight);
+  cancelAnimationFrame(blow);
 });
 </script>
 
@@ -226,43 +276,58 @@ onBeforeUnmount(() => {
   <div ref="root" class="hunt" :class="[`is-${phase}`, { playing }]" @pointerdown.capture="stopPlaying" @keydown.capture="stopPlaying">
     <div class="glow" aria-hidden="true" />
     <div ref="sheet" class="sheet">
-      <ShopPlan :sample="sample" :shops="shops" :halls="halls" :frame="frame" :lens="lens.id" :selected="selected.id" :unread="unread" :strip="phase === 'ready' ? gap : null" :pins="pins" @pick="pick" @pin="pick(hunt.find((s) => s.id === $event.shop))">
+      <ShopPlan :sample="sample" :shops="shown" :halls="halls" :frame="frame" :lens="lens.id" :selected="halves ? (half ?? halves.parts[0].id) : selected.id" :unread="unread" :strip="phase === 'ready' ? gap : null" :pins="pins" @pick="pick" @pin="pick(hunt.find((s) => s.id === $event.shop))">
         <template #default="{ k }">
-          <g v-if="phase === 'ready'" class="mark">
-            <rect class="outline" :x="box.x" :y="box.y" :width="box.width" :height="box.height" :stroke-width="8 * k" />
-            <rect v-for="([x, y], i) in box.corners" :key="i" class="corner" :x="x - 12 * k" :y="y - 12 * k" :width="24 * k" :height="24 * k" :stroke-width="6 * k" />
-            <g :transform="`translate(${tagAt(k).join(' ')}) scale(${k})`">
-              <rect class="size" x="-76" y="-23" width="152" height="46" rx="9" />
-              <text class="size-text" y="10">{{ tried.area }} sqm</text>
+          <g v-if="phase === 'ready'" :key="selected.id" class="mark">
+            <g v-for="part in outlined" :key="part.id" class="part">
+              <g :style="part.shift ? { transform: `translateX(${part.shift}px)` } : undefined">
+                <polygon class="outline" :points="points(part.polygon)" :stroke-width="8 * k" />
+                <rect v-for="([x, y], i) in part.polygon" :key="i" class="corner" :x="x - (part.of ? 8 : 12) * k" :y="y - (part.of ? 8 : 12) * k" :width="(part.of ? 16 : 24) * k" :height="(part.of ? 16 : 24) * k" :stroke-width="(part.of ? 5 : 6) * k" />
+              </g>
+              <g :transform="`translate(${tagAt(part, k).join(' ')}) scale(${part.of ? Math.min(k, (part.bounds[2] - part.bounds[0] - 16) / 152) : k})`">
+                <g :class="{ land: part.of }">
+                  <rect class="size" x="-76" y="-23" width="152" height="46" rx="9" />
+                  <text class="size-text" y="10">{{ sqm(part.area) }}</text>
+                </g>
+              </g>
             </g>
-            <g
-              v-if="selected.edit"
-              class="handle"
-              role="slider"
-              tabindex="0"
-              :aria-label="`Try another wall for ${selected.code}`"
-              :aria-valuenow="tried.area"
-              :aria-valuemin="Math.round(selected.area * 0.7)"
-              :aria-valuemax="Math.round(selected.area * 1.15)"
-              :aria-valuetext="`${tried.area} sqm`"
-              :transform="`translate(${box.x + box.width} ${box.y + box.height * HANDLE_AT}) scale(${k})`"
-              @touchstart.prevent
-              @pointerdown="onGrab"
-              @pointermove="onPull"
-              @pointerup="pulling = false"
-              @pointercancel="pulling = false"
-              @keydown="onHandleKey"
-            >
-              <rect class="reach" x="-34" y="-66" width="68" height="132" />
-              <rect class="grip" x="-11" y="-36" width="22" height="72" rx="11" />
-            </g>
+            <template v-if="cut !== null">
+              <line v-if="drawn < 1" class="blade" :x1="cut" :x2="cut" :y1="selected.bounds[1]" :y2="selected.bounds[1] + (selected.bounds[3] - selected.bounds[1]) * drawn" :stroke-width="12 * k" />
+              <g v-else>
+                <g class="sparks" :style="{ transformOrigin: `${cut}px ${(selected.bounds[1] + selected.bounds[3]) / 2}px` }" aria-hidden="true">
+                  <line v-for="i in 10" :key="i" :x1="cut + (i % 2 ? 26 : -26)" :x2="cut + (i % 2 ? 74 : -74)" :y1="selected.bounds[1] + i * 37" :y2="selected.bounds[1] + i * 37 + (i - 5.5) * 5" :stroke-width="9 * k" />
+                </g>
+                <g
+                  class="handle"
+                  role="slider"
+                  tabindex="0"
+                  :aria-label="`Move the new wall in ${selected.code}`"
+                  :aria-valuenow="Math.round(cut)"
+                  :aria-valuemin="Math.round(selected.split.low)"
+                  :aria-valuemax="Math.round(selected.split.high)"
+                  :aria-valuetext="outlined.map((p) => `${p.code} ${sqm(p.area)}`).join(', ')"
+                  :transform="`translate(${cut} ${selected.bounds[1] + (selected.bounds[3] - selected.bounds[1]) * HANDLE_AT}) scale(${k})`"
+                  @touchstart.prevent
+                  @pointerdown="onGrab"
+                  @pointermove="onPull"
+                  @pointerup="pulling = false"
+                  @pointercancel="pulling = false"
+                  @keydown="onHandleKey"
+                >
+                  <rect class="reach" x="-34" y="-66" width="68" height="132" />
+                  <rect class="grip" x="-12" y="-36" width="24" height="72" rx="12" />
+                  <path class="ways" d="M-20 -9l-11 9 11 9M20 -9l11 9-11 9" />
+                </g>
+              </g>
+            </template>
           </g>
         </template>
       </ShopPlan>
       <button v-if="zoomed" class="whole" type="button" @click="show(null)">Whole plan</button>
       <div v-show="guided" class="cursor" :class="{ pressed }" :style="cursor" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M3 2l18 8-8 3-3 8z" /></svg>
-        <b>{{ !playing && guide.id === hunt[0].id ? "Your turn" : "Space Twin" }}</b>
+        <b>{{ !playing && guide === room ? "Your turn" : "Space Twin" }}</b>
+        <i v-if="pressed" class="ripple" />
       </div>
     </div>
 
@@ -276,8 +341,8 @@ onBeforeUnmount(() => {
         <p class="value" :class="{ words: !card.value.startsWith('฿') }">{{ card.value }}</p>
         <p class="note">{{ card.note }}</p>
       </div>
-      <button v-if="share !== 1 && !playing" class="next undo" type="button" @click="share = 1">Put the wall back</button>
-      <RouterLink v-else-if="allFound" class="next" to="/demo#board">Settle them on the board</RouterLink>
+      <button v-if="selected.split" ref="splitter" class="next cut" type="button" @click="toggleSplit">{{ halves ? "Join it again" : "Split this shop" }}</button>
+      <RouterLink v-if="allFound" class="next" to="/demo#board">Settle them on the board</RouterLink>
       <button v-else class="next" type="button" @click="pickNext">Find the next one</button>
       <div class="tray" aria-hidden="true">
         <span v-for="(s, i) in hunt" :key="s.id" :data-slot="i" :class="carded.has(s.id) ? ['full', s.tones[lens.id]] : null">{{ carded.has(s.id) ? s.code : "" }}</span>
@@ -326,7 +391,14 @@ h2, p, dl, dd, ul { margin: 0; padding: 0; }
 .handle:hover .grip { fill: #dfe5ff; }
 .handle:focus-visible .grip { fill: var(--blue); stroke: var(--ink); }
 .mark { pointer-events: none; animation: appear 220ms ease-out; }
-.outline { fill: none; stroke: var(--blue); }
+.outline { fill: none; stroke: var(--blue); stroke-linejoin: round; }
+.blade { stroke: var(--look); stroke-linecap: round; }
+.sparks { pointer-events: none; animation: burst 460ms cubic-bezier(0.1, 0.8, 0.3, 1) both; }
+.sparks line { stroke: var(--look); stroke-linecap: round; }
+@keyframes burst { from { opacity: 1; transform: scaleX(0.3); } to { opacity: 0; transform: scaleX(1.9); } }
+.land { animation: land 520ms cubic-bezier(0.2, 1.7, 0.4, 1) 90ms backwards; }
+@keyframes land { from { transform: scale(0); } }
+.ways { fill: none; stroke: var(--blue); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
 .corner { fill: #fff; stroke: var(--blue); }
 .size { fill: var(--blue); }
 .size-text { fill: #fff; text-anchor: middle; font-size: 29px; font-weight: 600; }
@@ -340,6 +412,8 @@ h2, p, dl, dd, ul { margin: 0; padding: 0; }
 .cursor svg { transition: transform 120ms ease; transform-origin: 12% 8%; }
 .cursor.pressed svg { transform: scale(0.78); }
 .cursor svg { display: block; width: 30px; height: 30px; filter: drop-shadow(0 3px 5px rgba(20, 0, 80, 0.3)); }
+.ripple { position: absolute; left: -23px; top: -23px; width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--look); animation: ripple 480ms ease-out both; }
+@keyframes ripple { from { opacity: 1; transform: scale(0.15); } to { opacity: 0; transform: scale(1.35); } }
 .cursor path { fill: var(--look); stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
 .cursor b { position: absolute; left: 23px; top: 25px; padding: 6px 11px; border-radius: 4px 14px 14px; background: var(--look); color: #22000b; font-size: 14px; font-weight: 650; white-space: nowrap; }
 
@@ -361,8 +435,9 @@ h2, p, dl, dd, ul { margin: 0; padding: 0; }
 .next { display: block; box-sizing: border-box; width: 100%; margin-top: auto; padding: 13px; border: 0; border-radius: 14px; background: var(--blue); color: #fff; font: inherit; font-size: 15px; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
 .panel > div:first-child { margin-bottom: 16px; }
 .next:hover { background: #1c3ce6; }
-.next.undo { background: var(--ink); }
-.next.undo:hover { background: #33334f; }
+.next.cut { padding: 10px; background: none; box-shadow: inset 0 0 0 1.5px rgba(23, 23, 43, 0.3); color: var(--ink); }
+.next.cut:hover { background: #fff; }
+.next.cut + .next { margin-top: 8px; }
 .tray { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 12px; }
 .tray span { display: grid; place-items: center; height: 26px; border-radius: 8px; box-shadow: inset 0 0 0 1.5px rgba(23, 23, 43, 0.22); font-size: 12px; font-weight: 700; letter-spacing: -0.02em; }
 .tray .full { box-shadow: inset 0 0 0 1.5px var(--ink); }
@@ -402,7 +477,8 @@ h2, p, dl, dd, ul { margin: 0; padding: 0; }
   .bar ul { padding: 0 9px; border: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .glow::before, .mark { animation: none; }
+  .glow::before, .mark, .land { animation: none; }
+  .sparks, .ripple { display: none; }
   .panel, .cursor, .cursor svg { transition: none; }
 }
 </style>

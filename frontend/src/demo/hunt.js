@@ -102,23 +102,14 @@ function shopCard(unit, d) {
   };
 }
 
-/** The card for a shop whose right wall is tried at a share of its real width. A share of 1 is the traced wall. */
-export function tryWall(shop, share) {
-  if (share === 1) return { area: shop.area, card: shop.card };
-  const { billed, rate, title } = shop.edit;
-  const area = Math.round(shop.area * share * 10) / 10;
-  const gap = Math.round((area - billed) * 10) / 10;
-  return {
-    area,
-    card: {
-      title,
-      rows: [["Billed", sqm(billed)], ["Outline", sqm(area)]],
-      bars: [billed, area],
-      value: baht(Math.abs(gap) * rate),
-      note: gap === 0 ? "Drawn at the size you bill" : `a month, possibly ${gap > 0 ? "unbilled" : "overbilled"}`,
-    },
-  };
+const NARROWEST = 90;
+/** Where a new wall may go. It stays left of any inside corner, so both halves keep a front on the corridor. */
+function wallRange({ polygon, bounds: [x0, , x1] }) {
+  const corners = polygon.map(([x]) => x).filter((x) => x > x0 + 1 && x < x1 - 1);
+  const [low, high] = [x0 + NARROWEST, Math.min(x1 - NARROWEST, ...corners.map((x) => x - NARROWEST * 0.65))];
+  return high - low > 40 ? { low, high } : null;
 }
+const middle = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 
 /** Everything the landing hero shows, worked out from one saved sample. */
 export function buildHunt(sample, metres) {
@@ -126,6 +117,7 @@ export function buildHunt(sample, metres) {
   const decisions = Object.fromEntries(issues.map((i) => [i.id, i.options[0].id]));
   const settled = reconcile(sample, { metres, decisions });
 
+  const rates = settled.units.filter((u) => describeUnit(u).status === "let" && u.bounds[3] - u.bounds[1] > 100);
   const shops = settled.units.map((unit) => {
     const d = describeUnit(unit);
     const issue = issues.find((i) => i.unit?.id === unit.id);
@@ -141,8 +133,9 @@ export function buildHunt(sample, metres) {
       problem: Boolean(issue),
       card: issue ? describeIssue(issue) : shopCard(unit, d),
       money: issue?.monthly ?? 0,
-      edit: unit.polygon.length === 4 && unit.rows.length === 1 && d.tenant
-        ? { billed: unit.rows[0].billedArea, rate: unit.rows[0].rate, title: `${d.code} ${d.tenant}` }
+      billed: unit.polygon.length === 4 && unit.rows.length === 1 ? unit.rows[0].billedArea : null,
+      split: d.status === "let" && !issue && wallRange(unit)
+        ? { ...wallRange(unit), rate: unit.rows[0].rate, market: middle(rates.filter((u) => u !== unit).map((u) => u.rows[0].rate)), tenant: d.tenant, months: d.months }
         : null,
     };
   });
