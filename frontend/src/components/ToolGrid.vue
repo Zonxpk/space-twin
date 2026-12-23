@@ -152,13 +152,13 @@ h3 { font-size: 23px; line-height: 1.15; font-weight: 620; letter-spacing: -0.02
   .span::before { left: 24%; }
   .span::after { right: 24%; }
   .months { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: 0 0 18px; padding: 1px; overflow: hidden; border-radius: 0 0 14px 14px; background: #d9d7e6; }
-  .months li { flex-direction: column; gap: 4px; min-height: 72px; padding: 5px; border-radius: 0; }
-  .months span { height: auto; font-size: 12px; text-align: left; }
+  .months li { flex-flow: row wrap; place-content: flex-start center; gap: 4px 2px; min-height: 62px; padding: 5px 1px 6px; border-radius: 0; }
+  .months span { flex: 0 0 100%; box-sizing: border-box; height: auto; padding-left: 5px; font-size: 12px; text-align: left; }
   .months small { display: inline; margin-left: 3px; }
-  .months button { position: relative; align-self: center; width: 42px; min-height: 42px; border-radius: 50%; font-size: 12px; }
-  .months button::after { content: ""; position: absolute; inset: -2px; }
+  .months button { position: relative; width: calc(50% - 1px); max-width: 34px; min-height: 0; aspect-ratio: 1; border-radius: 50%; font-size: 10.5px; letter-spacing: -0.03em; }
+  .months button::after { content: ""; position: absolute; inset: -6px -1px; }
   .months button:focus-visible { outline-offset: -3px; }
-  .months button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--blue); }
+  .months button[aria-pressed="true"] { box-shadow: inset 0 0 0 2.5px var(--blue); }
   .lens button { min-height: 44px; }
   .rent :deep(dd) { font-size: 16px; }
   .rent :deep(dl) { grid-template-columns: minmax(0, 1fr); gap: 12px; }
