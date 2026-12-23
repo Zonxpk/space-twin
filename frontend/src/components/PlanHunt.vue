@@ -1,13 +1,15 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { RouterLink } from "vue-router";
+import ShopPlan from "./ShopPlan.vue";
 import { LENSES, buildHunt } from "../demo/hunt.js";
 
 const props = defineProps({ sample: { type: Object, required: true } });
 
 const { shops, halls, hunt } = buildHunt(props.sample);
-const WHOLE = [40, 166, 1920, 1120];
-const CLOSE = { width: 860, height: 800 };
+const WIDE = [40, 166, 1920, 1120];
+const FIT = [80, 176, 1840, 1056];
+const CLOSE = [1000, 574];
 
 const lens = ref(LENSES[0]);
 const found = reactive(new Set([hunt[0].id]));
@@ -16,38 +18,15 @@ const phase = ref("ready");
 const guide = ref(hunt[0]);
 const guided = ref(true);
 const narrow = ref(false);
-const frame = ref(WHOLE);
-const plan = ref(null);
+const frame = ref(WIDE);
+const zoomed = ref(false);
 
-const points = (polygon) => polygon.map((p) => p.join(",")).join(" ");
 const centre = ({ bounds: [x0, y0, x1, y1] }) => [(x0 + x1) / 2, (y0 + y1) / 2];
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function lines(shop) {
-  const [x0, y0, x1, y1] = shop.bounds;
-  if (!shop.name || x1 - x0 < 160 || y1 - y0 < 200) return [];
-  if (shop.name.length < 14) return [shop.name];
-  const words = shop.name.split(" ");
-  return [words.slice(0, -1).join(" "), words.at(-1)];
-}
-const drawn = shops.map((shop) => {
-  const [x0, y0, x1, y1] = shop.bounds;
-  const kiosk = y1 - y0 < 100;
-  const notched = shop.polygon.length > 5;
-  return {
-    ...shop,
-    shop,
-    points: points(shop.polygon),
-    x: (x0 + x1) / 2,
-    y: notched ? y0 + (y1 - y0) * 0.34 : (y0 + y1) / 2,
-    lines: lines(shop),
-    pin: kiosk ? [x1 + 8, y0 - 14] : [x0 + 42, y0 + 42],
-    delay: `${Math.round(((x0 - 100) / 1800) * 1100 + (y0 / 1320) * 250)}ms`,
-  };
-});
-
-const known = (shop) => shop.readable || found.has(shop.id);
+const unread = computed(() => new Set(shops.filter((s) => !s.readable && !found.has(s.id)).map((s) => s.id)));
+const pins = computed(() => (phase.value === "ready" ? hunt.filter((s) => !found.has(s.id)).map((s) => ({ id: s.id, shop: s.id, status: "check" })) : []));
 const allFound = computed(() => found.size === hunt.length);
 const card = computed(() => selected.value.card);
 const box = computed(() => {
@@ -63,14 +42,17 @@ const cursor = computed(() => {
 });
 
 let flight;
-function flyTo(shop, instant) {
+function show(shop, instant) {
   cancelAnimationFrame(flight);
-  const [x, y] = centre(shop);
-  const goal = narrow.value
-    ? [clamp(x - CLOSE.width / 2, WHOLE[0], WHOLE[0] + WHOLE[2] - CLOSE.width), clamp(y - CLOSE.height / 2, WHOLE[1], WHOLE[1] + WHOLE[3] - CLOSE.height), CLOSE.width, CLOSE.height]
-    : WHOLE;
-  if (instant || still() || frame.value[2] !== goal[2]) return (frame.value = goal);
+  zoomed.value = narrow.value && Boolean(shop);
+  let goal = narrow.value ? FIT : WIDE;
+  if (zoomed.value) {
+    const [x, y] = centre(shop);
+    const [w, h] = CLOSE;
+    goal = [clamp(x - w / 2, FIT[0], FIT[0] + FIT[2] - w), clamp(y - h / 2, FIT[1], FIT[1] + FIT[3] - h), w, h];
+  }
   const from = frame.value;
+  if (instant || still()) return (frame.value = goal);
   const start = performance.now();
   const tick = (now) => {
     const t = Math.min(1, (now - start) / 600);
@@ -93,30 +75,19 @@ function pick(shop) {
   guided.value = false;
   selected.value = shop;
   if (shop.problem) found.add(shop.id);
-  flyTo(shop);
+  if (narrow.value) show(shop);
 }
 function pickNext() {
-  const next = hunt.find((shop) => !found.has(shop.id));
+  const next = hunt.find((s) => !found.has(s.id));
   pick(next);
   guide.value = next;
   guided.value = true;
 }
 
-const ORDER = [...drawn].sort((a, b) => a.bounds[1] - b.bounds[1] || a.bounds[0] - b.bounds[0]);
-async function step(event) {
-  const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
-  if (!by) return;
-  event.preventDefault();
-  const at = ORDER.findIndex((d) => d.id === selected.value.id);
-  pick(ORDER[(at + by + ORDER.length) % ORDER.length].shop);
-  await nextTick();
-  plan.value.querySelector('[tabindex="0"]').focus();
-}
-
 let media;
 function resize() {
   narrow.value = media.matches;
-  flyTo(selected.value, true);
+  show(null, true);
 }
 onMounted(() => {
   media = window.matchMedia("(max-width: 700px)");
@@ -140,42 +111,19 @@ onBeforeUnmount(() => {
   <div class="hunt" :class="`is-${phase}`">
     <div class="glow" aria-hidden="true" />
     <div class="sheet">
-      <svg ref="plan" :viewBox="frame.join(' ')" role="group" :aria-label="`${sample.name}, ${sample.level}. Use the arrow keys to move between shops.`" @keydown="step">
-        <image :href="sample.image" :width="sample.width" :height="sample.height" />
-        <polygon v-for="(hall, i) in halls" :key="i" class="hall" :points="points(hall)" />
-        <g
-          v-for="d in drawn"
-          :key="d.id"
-          class="shop"
-          :style="{ '--delay': d.delay }"
-          role="button"
-          :tabindex="d.id === selected.id ? 0 : -1"
-          :aria-pressed="d.id === selected.id"
-          :aria-label="known(d) ? [d.code, d.name].filter(Boolean).join(' ') : 'Unread label'"
-          @click="pick(d.shop)"
-          @keydown.enter.prevent="pick(d.shop)"
-          @keydown.space.prevent="pick(d.shop)"
-        >
-          <polygon :class="d.tones[lens.id]" :points="d.points" />
-          <template v-if="known(d)">
-            <text class="code" :class="{ small: !d.lines.length }" :x="d.x" :y="d.lines.length ? d.y : d.y + 11">{{ d.code }}</text>
-            <text v-for="(line, i) in d.lines" :key="line" class="name" :x="d.x" :y="d.y + 37 + i * 30">{{ line }}</text>
-          </template>
-        </g>
-        <g v-if="phase === 'ready'" class="mark">
-          <rect class="outline" :x="box.x" :y="box.y" :width="box.width" :height="box.height" />
-          <rect v-for="([x, y], i) in box.corners" :key="i" class="corner" :x="x - 12" :y="y - 12" width="24" height="24" />
-          <g :transform="`translate(${box.x + box.width / 2} ${box.y + box.height + 35})`">
-            <rect class="size" x="-76" y="-23" width="152" height="46" rx="9" />
-            <text class="size-text" y="10">{{ selected.area }} sqm</text>
-          </g>
-        </g>
-        <template v-if="phase === 'ready'">
-          <g v-for="d in drawn.filter((s) => s.problem && !found.has(s.id))" :key="d.id" class="pin" :transform="`translate(${d.pin.join(' ')})`" @click="pick(d.shop)">
-            <g><path d="M-31 31V0A31 31 0 1 1 0 31Z" /><text y="12">?</text></g>
+      <ShopPlan :sample="sample" :shops="shops" :halls="halls" :frame="frame" :lens="lens.id" :selected="selected.id" :unread="unread" :pins="pins" @pick="pick" @pin="pick(hunt.find((s) => s.id === $event.shop))">
+        <template #default="{ k }">
+          <g v-if="phase === 'ready'" class="mark">
+            <rect class="outline" :x="box.x" :y="box.y" :width="box.width" :height="box.height" :stroke-width="8 * k" />
+            <rect v-for="([x, y], i) in box.corners" :key="i" class="corner" :x="x - 12 * k" :y="y - 12 * k" :width="24 * k" :height="24 * k" :stroke-width="6 * k" />
+            <g :transform="`translate(${box.x + box.width / 2} ${k > 1.4 && box.height > 200 ? box.y + box.height * 0.67 : box.y + box.height + 35 * k}) scale(${k})`">
+              <rect class="size" x="-76" y="-23" width="152" height="46" rx="9" />
+              <text class="size-text" y="10">{{ selected.area }} sqm</text>
+            </g>
           </g>
         </template>
-      </svg>
+      </ShopPlan>
+      <button v-if="zoomed" class="whole" type="button" @click="show(null)">Whole plan</button>
       <div v-show="guided" class="cursor" :style="cursor" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M3 2l18 8-8 3-3 8z" /></svg>
         <b>Space Twin</b>
@@ -218,45 +166,28 @@ h2, p, dl, dd, ul { margin: 0; padding: 0; }
 @keyframes drift { from { transform: translateY(16%) scale(0.9); } }
 
 .sheet { position: relative; overflow: hidden; border-radius: 12px; background: #f1f1f2; box-shadow: 0 40px 80px -30px rgba(50, 28, 110, 0.45), 0 4px 14px rgba(50, 28, 110, 0.14); }
-.sheet > svg { display: block; width: 100%; height: auto; }
-polygon { stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
-.hall { fill: #f4f3fb; }
-.hall, .shop { transition: opacity 420ms ease var(--delay, 200ms); }
-.is-scan .hall, .is-scan .shop { opacity: 0; transition: none; }
-.shop { cursor: pointer; outline: none; }
-.shop polygon { transition: fill 320ms ease; }
-.shop:hover polygon { filter: brightness(1.06) saturate(1.1); }
-.shop:focus-visible polygon { stroke: var(--blue); stroke-width: 14; }
-text { fill: var(--ink); text-anchor: middle; pointer-events: none; }
-.code { font-size: 38px; font-weight: 700; letter-spacing: -0.02em; }
-.code.small { font-size: 30px; }
-.name { font-size: 25px; font-weight: 500; }
+.is-scan :deep(:is(.hall, .shop)) { opacity: 0; transition: none; }
 
-.food { fill: #ff9a7a; background: #ff9a7a; }
-.style { fill: #ff9fd6; background: #ff9fd6; }
-.care { fill: #6fdcae; background: #6fdcae; }
-.family { fill: #ffd65c; background: #ffd65c; }
-.step1 { fill: #d8cfff; background: #d8cfff; }
-.step2 { fill: #b3a4ff; background: #b3a4ff; }
-.step3 { fill: #8b78ff; background: #8b78ff; }
-.soon { fill: #ff8a9f; background: #ff8a9f; }
-.mid { fill: #ffd65c; background: #ffd65c; }
-.late { fill: #a8e6cb; background: #a8e6cb; }
-.empty { fill: #fff; background: #fff; }
-polygon.empty { stroke-dasharray: 16 11; }
+li .food { background: #ff9a7a; }
+li .style { background: #ff9fd6; }
+li .care { background: #6fdcae; }
+li .family { background: #ffd65c; }
+li .step1 { background: #d8cfff; }
+li .step2 { background: #b3a4ff; }
+li .step3 { background: #8b78ff; }
+li .soon { background: #ff8a9f; }
+li .mid { background: #ffd65c; }
+li .late { background: #a8e6cb; }
+li .empty { background: #fff; }
 
 .mark { pointer-events: none; animation: appear 220ms ease-out; }
-.outline { fill: none; stroke: var(--blue); stroke-width: 8; }
-.corner { fill: #fff; stroke: var(--blue); stroke-width: 6; }
+.outline { fill: none; stroke: var(--blue); }
+.corner { fill: #fff; stroke: var(--blue); }
 .size { fill: var(--blue); }
-.size-text { fill: #fff; font-size: 29px; font-weight: 600; }
-.pin { cursor: pointer; }
-.pin > g { animation: pop 420ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards; }
-.pin path { fill: var(--ink); transition: fill 160ms ease; }
-.pin:hover path { fill: var(--blue); }
-.pin text { fill: #fff; font-size: 34px; font-weight: 700; }
+.size-text { fill: #fff; text-anchor: middle; font-size: 29px; font-weight: 600; }
 @keyframes appear { from { opacity: 0; } }
-@keyframes pop { from { transform: scale(0); } }
+
+.whole { position: absolute; left: 8px; top: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 
 .cursor { position: absolute; pointer-events: none; transition: left 700ms cubic-bezier(0.3, 0.9, 0.3, 1), top 700ms cubic-bezier(0.3, 0.9, 0.3, 1); }
 .is-scan .cursor { opacity: 0; }
@@ -292,7 +223,7 @@ polygon.empty { stroke-dasharray: 16 11; }
 .bar ul { display: flex; flex-wrap: wrap; gap: 4px 14px; padding-left: 18px; border-left: 1px solid rgba(23, 23, 43, 0.18); list-style: none; font-size: 13px; font-weight: 600; }
 .bar li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .bar li i { width: 12px; height: 12px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--ink); }
-.next:focus-visible, .lenses button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.next:focus-visible, .whole:focus-visible, .lenses button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 @media (max-width: 1399px) {
   .bar { margin-left: 12px; }
@@ -308,13 +239,15 @@ polygon.empty { stroke-dasharray: 16 11; }
 }
 @media (max-width: 700px) {
   .hunt { display: grid; gap: 12px; margin: 0 16px; }
+  .sheet { margin: 0 -8px; }
+  .cursor b { display: none; }
   .panel, .panel.aside { position: static; order: 1; width: auto; min-height: 0; transform: none; }
   .bar { position: static; order: 2; align-items: stretch; gap: 12px; width: auto; max-width: none; margin: 0; padding: 7px 7px 14px; }
   .lenses button { flex: 1; padding: 12px 4px; }
   .bar ul { padding: 0 9px; border: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .glow::before, .mark, .pin > g { animation: none; }
-  .hall, .shop, .shop polygon, .panel, .cursor { transition: none; }
+  .glow::before, .mark { animation: none; }
+  .panel, .cursor { transition: none; }
 }
 </style>
