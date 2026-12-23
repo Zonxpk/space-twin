@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { SITE, headTags, missing, pages, robots, sitemap } from '../src/seo.js';
 
 test('titles and descriptions are unique and fit in a search result', () => {
@@ -31,4 +32,16 @@ test('the missing page is kept out of search', () => {
   assert.match(headTags(missing), /noindex/);
   assert.equal(sitemap().match(/<loc>/g).length, pages.length);
   assert.match(robots(), /Sitemap: https:\/\/space-twin\.vercel\.app\/sitemap\.xml/);
+});
+
+test('every page names an icon and a share picture that exist', () => {
+  const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url));
+  const icons = [...read('index.html').toString().matchAll(/rel="(?:apple-touch-)?icon" href="\/([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(icons.length, 3);
+  for (const icon of icons) assert.ok(read(`public/${icon}`).length);
+  for (const page of pages) {
+    const image = new URL(headTags(page).match(/og:image" content="([^"]+)"/)[1]);
+    const png = read(`public${image.pathname}`);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+  }
 });
