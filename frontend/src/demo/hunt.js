@@ -102,6 +102,24 @@ function shopCard(unit, d) {
   };
 }
 
+/** The card for a shop whose right wall is tried at a share of its real width. A share of 1 is the traced wall. */
+export function tryWall(shop, share) {
+  if (share === 1) return { area: shop.area, card: shop.card };
+  const { billed, rate, title } = shop.edit;
+  const area = Math.round(shop.area * share * 10) / 10;
+  const gap = Math.round((area - billed) * 10) / 10;
+  return {
+    area,
+    card: {
+      title,
+      rows: [["Billed", sqm(billed)], ["Outline", sqm(area)]],
+      bars: [billed, area],
+      value: baht(Math.abs(gap) * rate),
+      note: gap === 0 ? "Drawn at the size you bill" : `a month, possibly ${gap > 0 ? "unbilled" : "overbilled"}`,
+    },
+  };
+}
+
 /** Everything the landing hero shows, worked out from one saved sample. */
 export function buildHunt(sample) {
   const { issues } = reconcile(sample);
@@ -123,6 +141,9 @@ export function buildHunt(sample) {
       problem: Boolean(issue),
       card: issue ? describeIssue(issue) : shopCard(unit, d),
       money: issue?.monthly ?? 0,
+      edit: unit.polygon.length === 4 && unit.rows.length === 1 && d.tenant
+        ? { billed: unit.rows[0].billedArea, rate: unit.rows[0].rate, title: `${d.code} ${d.tenant}` }
+        : null,
     };
   });
 

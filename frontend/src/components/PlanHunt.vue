@@ -1,8 +1,9 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { RouterLink } from "vue-router";
 import ShopPlan from "./ShopPlan.vue";
-import { LENSES, buildHunt } from "../demo/hunt.js";
+import { LENSES, buildHunt, tryWall } from "../demo/hunt.js";
+import { LENGTH, attract, restBy } from "../demo/attract.js";
 
 const props = defineProps({ sample: { type: Object, required: true } });
 
@@ -15,6 +16,14 @@ const lens = ref(LENSES[0]);
 const found = reactive(new Set([hunt[0].id]));
 const selected = ref(hunt[0]);
 const phase = ref("ready");
+const playing = ref(false);
+const share = ref(1);
+const pressed = ref(false);
+const pulling = ref(false);
+const carded = reactive(new Set([hunt[0].id]));
+const lead = ref(null);
+const root = ref(null);
+const sheet = ref(null);
 const guide = ref(hunt[0]);
 const guided = ref(true);
 const narrow = ref(false);
@@ -26,17 +35,33 @@ const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const unread = computed(() => new Set(shops.filter((s) => !s.readable && !found.has(s.id)).map((s) => s.id)));
-const pins = computed(() => (phase.value === "ready" ? hunt.filter((s) => !found.has(s.id)).map((s) => ({ id: s.id, shop: s.id, status: "check" })) : []));
+const pins = computed(() => (phase.value === "ready" || phase.value === "look" ? hunt.filter((s) => !found.has(s.id)).map((s) => ({ id: s.id, shop: s.id, status: "check" })) : []));
 const allFound = computed(() => found.size === hunt.length);
-const card = computed(() => selected.value.card);
+const tried = computed(() => tryWall(selected.value, share.value));
+const card = computed(() => tried.value.card);
+const bars = computed(() => {
+  if (!card.value.bars) return null;
+  const [billed, area] = card.value.bars;
+  const most = Math.max(billed, area);
+  return { "--billed": `${(billed / most) * 100}%`, "--plan": `${(area / most) * 100}%`, "--share": `${Math.min(1, billed / area) * 100}%` };
+});
 const box = computed(() => {
-  const [x0, y0, x1, y1] = selected.value.bounds;
+  const [x0, y0, wall, y1] = selected.value.bounds;
+  const x1 = x0 + (wall - x0) * share.value;
   return { x: x0, y: y0, width: x1 - x0, height: y1 - y0, corners: [[x0, y0], [x1, y0], [x0, y1], [x1, y1]] };
+});
+/** The strip between the size billed and the outline. */
+const gap = computed(() => {
+  const { edit, bounds: [x0, y0, x1, y1], area } = selected.value;
+  if (!edit || !card.value.bars) return null;
+  const from = x0 + (x1 - x0) * (edit.billed / area);
+  const to = x0 + (x1 - x0) * share.value;
+  return to > from ? { x: from, y: y0, width: to - from, height: y1 - y0 } : null;
 });
 const aside = computed(() => selected.value.bounds[2] > 1500 && selected.value.bounds[1] < 600);
 const cursor = computed(() => {
   const [x0, y0, x1, y1] = guide.value.bounds;
-  const at = phase.value === "ready" ? [x0 + (x1 - x0) * 0.74, y0 + (y1 - y0) * (y0 > 700 ? 0.2 : 0.72)] : [1250, 1080];
+  const at = lead.value ?? (guide.value === hunt[0] ? restBy(hunt[0].bounds) : [x0 + (x1 - x0) * 0.74, y0 + (y1 - y0) * (y0 > 700 ? 0.2 : 0.72)]);
   const [left, top, width, height] = frame.value;
   return { left: `${((at[0] - left) / width) * 100}%`, top: `${((at[1] - top) / height) * 100}%` };
 });
@@ -63,18 +88,100 @@ function show(shop, instant) {
   flight = requestAnimationFrame(tick);
 }
 
-let timers = [];
-function finishIntro() {
-  timers.forEach(clearTimeout);
-  timers = [];
+/** The shop lifts off the plan and lands as a card in the panel. */
+async function send(shop) {
+  await nextTick();
+  const slot = root.value?.querySelector(`[data-slot="${hunt.indexOf(shop)}"]`);
+  const drawing = root.value?.querySelector(`[data-shop="${shop.id}"] polygon`);
+  if (!slot || !drawing || still()) return carded.add(shop.id);
+  const home = root.value.getBoundingClientRect();
+  const [from, to] = [drawing.getBoundingClientRect(), slot.getBoundingClientRect()];
+  const tile = Object.assign(document.createElement("div"), { className: `tile ${shop.tones[lens.value.id]}`, textContent: shop.code, ariaHidden: "true" });
+  Object.assign(tile.style, { left: `${from.left - home.left}px`, top: `${from.top - home.top}px`, width: `${from.width}px`, height: `${from.height}px` });
+  root.value.append(tile);
+  const box = (rect, lift = 0) => ({ left: `${rect.left - home.left}px`, top: `${rect.top - home.top - lift}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+  const small = { left: from.left + from.width / 2 - 36, top: from.top + from.height / 2 - 30, width: 72, height: 60 };
+  const flightOver = tile.animate(
+    [{ ...box(from), offset: 0 }, { ...box(small, 14), offset: 0.4, borderRadius: "14px" }, { ...box(to), borderRadius: "9px" }],
+    { duration: 760, easing: "cubic-bezier(0.45, 0, 0.2, 1)", fill: "forwards" },
+  );
+  await flightOver.finished.catch(() => {});
+  tile.remove();
+  carded.add(shop.id);
+}
+
+let clock = 0;
+let ticker;
+let inView = true;
+function draw() {
+  const now = attract(clock, hunt[0]);
+  phase.value = now.phase;
+  lead.value = now.cursor;
+  pressed.value = now.pressed;
+  share.value = now.share;
+  if (now.phase !== "ready") return;
+  if (!now.carded) { carded.delete(hunt[0].id); sent = false; }
+  else if (!sent) { sent = true; if (!carded.has(hunt[0].id)) send(hunt[0]); }
+}
+let sent = true;
+function play(last) {
+  ticker = requestAnimationFrame((now) => {
+    if (inView && !document.hidden) clock += Math.min(50, now - last);
+    if (clock >= LENGTH) return stopPlaying();
+    draw();
+    play(now);
+  });
+}
+/** The loop ends for good, on the finished edit, as soon as the visitor does anything here. */
+function stopPlaying() {
+  if (!playing.value) return;
+  cancelAnimationFrame(ticker);
+  playing.value = false;
   phase.value = "ready";
+  lead.value = null;
+  pressed.value = false;
+  share.value = 1;
+  if (!sent || clock < 5500) carded.add(hunt[0].id);
+}
+
+function pull(to) {
+  guided.value = false;
+  const wide = Math.min(1.15, Math.max(0.7, to));
+  share.value = Math.abs(wide - 1) < 0.02 ? 1 : wide;
+}
+let grabbedAt = 0;
+function onGrab(event) {
+  event.currentTarget.setPointerCapture(event.pointerId);
+  pulling.value = true;
+  grabbedAt = drawingX(event) - (box.value.x + box.value.width);
+}
+function drawingX(event) {
+  const svg = event.currentTarget.ownerSVGElement;
+  return new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse()).x;
+}
+function onPull(event) {
+  if (!pulling.value) return;
+  const [x0, , x1] = selected.value.bounds;
+  pull((drawingX(event) - grabbedAt - x0) / (x1 - x0));
+}
+function onHandleKey(event) {
+  const by = { ArrowRight: 0.03, ArrowUp: 0.03, ArrowLeft: -0.03, ArrowDown: -0.03 }[event.key];
+  if (event.key === "Escape") share.value = 1;
+  if (!by) return;
+  event.preventDefault();
+  event.stopPropagation();
+  pull(share.value + by);
 }
 
 function pick(shop) {
-  finishIntro();
+  stopPlaying();
   guided.value = false;
+  share.value = 1;
   selected.value = shop;
-  if (shop.problem) found.add(shop.id);
+  if (shop.problem && !found.has(shop.id)) {
+    found.add(shop.id);
+    send(shop);
+  }
   if (narrow.value) show(shop);
 }
 function pickNext() {
@@ -85,6 +192,7 @@ function pickNext() {
 }
 
 let media;
+let watcher;
 function resize() {
   narrow.value = media.matches;
   show(null, true);
@@ -94,54 +202,80 @@ onMounted(() => {
   media.addEventListener("change", resize);
   resize();
   if (still()) return;
-  phase.value = "scan";
-  timers = [
-    setTimeout(() => { phase.value = "read"; }, 600),
-    setTimeout(finishIntro, 2500),
-  ];
+  watcher = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; }, { threshold: 0.3 });
+  watcher.observe(sheet.value);
+  playing.value = true;
+  draw();
+  play(performance.now());
 });
 onBeforeUnmount(() => {
   media?.removeEventListener("change", resize);
-  timers.forEach(clearTimeout);
+  watcher?.disconnect();
+  cancelAnimationFrame(ticker);
   cancelAnimationFrame(flight);
 });
 </script>
 
 <template>
-  <div class="hunt" :class="`is-${phase}`">
+  <div ref="root" class="hunt" :class="[`is-${phase}`, { playing }]" @pointerdown.capture="stopPlaying" @keydown.capture="stopPlaying">
     <div class="glow" aria-hidden="true" />
-    <div class="sheet">
+    <div ref="sheet" class="sheet">
       <ShopPlan :sample="sample" :shops="shops" :halls="halls" :frame="frame" :lens="lens.id" :selected="selected.id" :unread="unread" :pins="pins" @pick="pick" @pin="pick(hunt.find((s) => s.id === $event.shop))">
         <template #default="{ k }">
           <g v-if="phase === 'ready'" class="mark">
+            <rect v-if="gap" class="gap" v-bind="gap" />
             <rect class="outline" :x="box.x" :y="box.y" :width="box.width" :height="box.height" :stroke-width="8 * k" />
             <rect v-for="([x, y], i) in box.corners" :key="i" class="corner" :x="x - 12 * k" :y="y - 12 * k" :width="24 * k" :height="24 * k" :stroke-width="6 * k" />
-            <g :transform="`translate(${box.x + box.width / 2} ${k > 1.4 && box.height > 200 ? box.y + box.height * 0.67 : box.y + box.height + 35 * k}) scale(${k})`">
+            <g :transform="`translate(${box.x + box.width / 2} ${k > 1.4 && box.height > 200 ? box.y + box.height * 0.71 : box.y + box.height + 35 * k}) scale(${k})`">
               <rect class="size" x="-76" y="-23" width="152" height="46" rx="9" />
-              <text class="size-text" y="10">{{ selected.area }} sqm</text>
+              <text class="size-text" y="10">{{ tried.area }} sqm</text>
+            </g>
+            <g
+              v-if="selected.edit"
+              class="handle"
+              role="slider"
+              tabindex="0"
+              :aria-label="`Try another wall for ${selected.code}`"
+              :aria-valuenow="tried.area"
+              :aria-valuemin="Math.round(selected.area * 0.7)"
+              :aria-valuemax="Math.round(selected.area * 1.15)"
+              :aria-valuetext="`${tried.area} sqm`"
+              :transform="`translate(${box.x + box.width} ${box.y + box.height / 2}) scale(${k})`"
+              @pointerdown="onGrab"
+              @pointermove="onPull"
+              @pointerup="pulling = false"
+              @pointercancel="pulling = false"
+              @keydown="onHandleKey"
+            >
+              <rect class="reach" x="-34" y="-66" width="68" height="132" />
+              <rect class="grip" x="-11" y="-36" width="22" height="72" rx="11" />
             </g>
           </g>
         </template>
       </ShopPlan>
       <button v-if="zoomed" class="whole" type="button" @click="show(null)">Whole plan</button>
-      <div v-show="guided" class="cursor" :style="cursor" aria-hidden="true">
+      <div v-show="guided" class="cursor" :class="{ pressed }" :style="cursor" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M3 2l18 8-8 3-3 8z" /></svg>
-        <b>Space Twin</b>
+        <b>{{ !playing && guide === hunt[0] ? "Now you pull it" : "Space Twin" }}</b>
       </div>
     </div>
 
     <section class="glass panel" :class="{ aside }" aria-label="Selected shop">
-      <div aria-live="polite">
+      <div :aria-live="playing || pulling ? 'off' : 'polite'">
         <h2>{{ card.title }}</h2>
         <dl>
           <div v-for="[label, value] in card.rows" :key="label"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
         </dl>
-        <div v-if="card.bars" class="bars" aria-hidden="true" :style="{ '--share': `${(card.bars[0] / card.bars[1]) * 100}%` }"><i /><i /></div>
+        <div v-if="bars" class="bars" aria-hidden="true" :style="bars"><i /><i /></div>
         <p class="value" :class="{ words: !card.value.startsWith('฿') }">{{ card.value }}</p>
         <p class="note">{{ card.note }}</p>
       </div>
-      <RouterLink v-if="allFound" class="next" to="/demo">Settle them in the demo</RouterLink>
+      <button v-if="share !== 1 && !playing" class="next undo" type="button" @click="share = 1">Put the wall back</button>
+      <RouterLink v-else-if="allFound" class="next" to="/demo#board">Settle them on the board</RouterLink>
       <button v-else class="next" type="button" @click="pickNext">Find the next one</button>
+      <div class="tray" aria-hidden="true">
+        <span v-for="(s, i) in hunt" :key="s.id" :data-slot="i" :class="carded.has(s.id) ? ['full', s.tones[lens.id]] : null">{{ carded.has(s.id) ? s.code : "" }}</span>
+      </div>
       <p class="count">{{ found.size }} of {{ hunt.length }} problems found</p>
     </section>
 
@@ -168,18 +302,24 @@ h2, p, dl, dd, ul { margin: 0; padding: 0; }
 .sheet { position: relative; overflow: hidden; border-radius: 12px; background: #f1f1f2; box-shadow: 0 40px 80px -30px rgba(50, 28, 110, 0.45), 0 4px 14px rgba(50, 28, 110, 0.14); }
 .is-scan :deep(:is(.hall, .shop)) { opacity: 0; transition: none; }
 
-li .food { background: #ff9a7a; }
-li .style { background: #ff9fd6; }
-li .care { background: #6fdcae; }
-li .family { background: #ffd65c; }
-li .step1 { background: #d8cfff; }
-li .step2 { background: #b3a4ff; }
-li .step3 { background: #8b78ff; }
-li .soon { background: #ff8a9f; }
-li .mid { background: #ffd65c; }
-li .late { background: #a8e6cb; }
-li .empty { background: #fff; }
+:is(li, .tray) .food, .hunt > :deep(.tile.food) { background: #ff9a7a; }
+:is(li, .tray) .style, .hunt > :deep(.tile.style) { background: #ff9fd6; }
+:is(li, .tray) .care, .hunt > :deep(.tile.care) { background: #6fdcae; }
+:is(li, .tray) .family, .hunt > :deep(.tile.family) { background: #ffd65c; }
+:is(li, .tray) .step1, .hunt > :deep(.tile.step1) { background: #d8cfff; }
+:is(li, .tray) .step2, .hunt > :deep(.tile.step2) { background: #b3a4ff; }
+:is(li, .tray) .step3, .hunt > :deep(.tile.step3) { background: #8b78ff; }
+:is(li, .tray) .soon, .hunt > :deep(.tile.soon) { background: #ff8a9f; }
+:is(li, .tray) .mid, .hunt > :deep(.tile.mid) { background: #ffd65c; }
+:is(li, .tray) .late, .hunt > :deep(.tile.late) { background: #a8e6cb; }
+:is(li, .tray) .empty, .hunt > :deep(.tile.empty) { background: #fff; }
 
+.gap { fill: var(--look); opacity: 0.85; }
+.handle { pointer-events: all; cursor: ew-resize; touch-action: none; outline: none; }
+.reach { fill: transparent; }
+.grip { fill: #fff; stroke: var(--blue); stroke-width: 6; }
+.handle:hover .grip { fill: #dfe5ff; }
+.handle:focus-visible .grip { fill: var(--blue); stroke: var(--ink); }
 .mark { pointer-events: none; animation: appear 220ms ease-out; }
 .outline { fill: none; stroke: var(--blue); }
 .corner { fill: #fff; stroke: var(--blue); }
@@ -190,7 +330,10 @@ li .empty { background: #fff; }
 .whole { position: absolute; left: 8px; top: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 
 .cursor { position: absolute; pointer-events: none; transition: left 700ms cubic-bezier(0.3, 0.9, 0.3, 1), top 700ms cubic-bezier(0.3, 0.9, 0.3, 1); }
+.playing .cursor { transition: none; }
 .is-scan .cursor { opacity: 0; }
+.cursor svg { transition: transform 120ms ease; transform-origin: 12% 8%; }
+.cursor.pressed svg { transform: scale(0.78); }
 .cursor svg { display: block; width: 30px; height: 30px; filter: drop-shadow(0 3px 5px rgba(20, 0, 80, 0.3)); }
 .cursor path { fill: var(--look); stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
 .cursor b { position: absolute; left: 23px; top: 25px; padding: 6px 11px; border-radius: 4px 14px 14px; background: var(--look); color: #22000b; font-size: 14px; font-weight: 650; white-space: nowrap; }
@@ -198,22 +341,28 @@ li .empty { background: #fff; }
 .glass { background: linear-gradient(160deg, rgba(255, 255, 255, 0.84), rgba(243, 240, 255, 0.7)); backdrop-filter: blur(20px) saturate(1.8); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65), inset 1.5px 2px 1px #fff, inset -10px -12px 22px -12px rgba(255, 255, 255, 0.95), inset 0 -14px 26px -18px rgba(92, 60, 255, 0.4), 0 24px 50px -18px rgba(40, 20, 100, 0.45); }
 .panel { position: absolute; z-index: 2; top: -26px; right: -112px; display: flex; flex-direction: column; width: 272px; min-height: 326px; padding: 20px; border-radius: 24px; transition: opacity 300ms ease, transform 480ms cubic-bezier(0.3, 0.9, 0.3, 1), right 480ms cubic-bezier(0.3, 0.9, 0.3, 1); }
 .panel.aside { right: 21.5%; }
-.is-scan .panel, .is-read .panel { opacity: 0; transform: translateY(14px); }
+.is-scan .panel, .is-read .panel, .is-look .panel { opacity: 0; transform: translateY(14px); }
 .panel h2 { font-size: 19px; line-height: 1.2; font-weight: 650; letter-spacing: -0.02em; text-wrap: balance; }
 .panel dl { margin-top: 12px; font-size: 14px; }
 .panel dl div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
 .panel dt { color: #45455f; }
 .panel dd { font-weight: 600; font-variant-numeric: tabular-nums; }
 .bars { display: grid; gap: 5px; margin-top: 7px; }
-.bars i { height: 9px; border-radius: 9px; background: linear-gradient(90deg, var(--blue) var(--share), var(--look) 0); }
-.bars i:first-child { width: var(--share); background: #8f8cc0; }
+.bars i { width: var(--plan); height: 9px; border-radius: 9px; background: linear-gradient(90deg, var(--blue) var(--share), var(--look) 0); }
+.bars i:first-child { width: var(--billed); background: #8f8cc0; }
 .value { margin-top: 12px; font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
 .value.words { font-size: 21px; letter-spacing: -0.025em; }
 .note { margin-top: 3px; font-size: 14px; line-height: 1.4; color: #45455f; }
 .next { display: block; box-sizing: border-box; width: 100%; margin-top: auto; padding: 13px; border: 0; border-radius: 14px; background: var(--blue); color: #fff; font: inherit; font-size: 15px; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
-.panel > div { margin-bottom: 16px; }
+.panel > div:first-child { margin-bottom: 16px; }
 .next:hover { background: #1c3ce6; }
-.count { margin-top: 10px; font-size: 13px; text-align: center; color: #45455f; font-variant-numeric: tabular-nums; }
+.next.undo { background: var(--ink); }
+.next.undo:hover { background: #33334f; }
+.tray { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 12px; }
+.tray span { display: grid; place-items: center; height: 26px; border-radius: 8px; box-shadow: inset 0 0 0 1.5px rgba(23, 23, 43, 0.22); font-size: 12px; font-weight: 700; letter-spacing: -0.02em; }
+.tray .full { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.hunt > :deep(.tile) { position: absolute; z-index: 3; display: grid; place-items: center; box-sizing: border-box; border: 2px solid var(--ink); font-size: 14px; font-weight: 700; pointer-events: none; box-shadow: 0 18px 34px -12px rgba(40, 20, 100, 0.55); }
+.count { margin-top: 8px; font-size: 13px; text-align: center; color: #45455f; font-variant-numeric: tabular-nums; }
 
 .bar { position: sticky; z-index: 2; bottom: 22px; display: flex; align-items: center; gap: 18px; width: max-content; max-width: 100%; box-sizing: border-box; margin: -80px auto 22px; padding: 7px 20px 7px 7px; border-radius: 20px; }
 .lenses { display: flex; gap: 2px; }
@@ -248,6 +397,6 @@ li .empty { background: #fff; }
 }
 @media (prefers-reduced-motion: reduce) {
   .glow::before, .mark { animation: none; }
-  .panel, .cursor { transition: none; }
+  .panel, .cursor, .cursor svg { transition: none; }
 }
 </style>
