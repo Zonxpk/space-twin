@@ -108,7 +108,7 @@ Up to 700px wide, each screen carries one idea with space around it. The values 
 - **One gap above each section:** 104px (`--phone-above`).
 - **Calm headings:** 36px in the hero and 28px in sections (`--phone-head`), with looser lines than on a desktop.
 - **Main buttons take the full width** and stack.
-- **The small tools read as one column.** The leases sit on one compact wall calendar: rings, a dated header and twelve months in a four by three grid. The rent figures are rows.
+- **The small tools read as one column.** The leases sit on one compact wall calendar: rings, a dated header and twelve months in a four by three grid, with each shop as a circle in its month. The rent figures are rows.
 - **`/demo` is a workspace** and keeps its own denser phone layout.
 
 ## Colour

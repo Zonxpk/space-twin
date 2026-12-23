@@ -152,11 +152,11 @@ h3 { font-size: 23px; line-height: 1.15; font-weight: 620; letter-spacing: -0.02
   .span::before { left: 24%; }
   .span::after { right: 24%; }
   .months { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: 0 0 18px; padding: 1px; overflow: hidden; border-radius: 0 0 14px 14px; background: #d9d7e6; }
-  .months li { flex-direction: column; gap: 4px; min-height: 66px; padding: 5px; border-radius: 0; }
+  .months li { flex-direction: column; gap: 4px; min-height: 72px; padding: 5px; border-radius: 0; }
   .months span { height: auto; font-size: 12px; text-align: left; }
   .months small { display: inline; margin-left: 3px; }
-  .months button { position: relative; min-height: 34px; font-size: 13px; }
-  .months button::after { content: ""; position: absolute; inset: -5px; }
+  .months button { position: relative; align-self: center; width: 42px; min-height: 42px; border-radius: 50%; font-size: 12px; }
+  .months button::after { content: ""; position: absolute; inset: -2px; }
   .months button:focus-visible { outline-offset: -3px; }
   .months button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--blue); }
   .lens button { min-height: 44px; }
