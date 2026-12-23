@@ -84,7 +84,3 @@ Main backend routes used by frontend:
 
 - This README intentionally uses high-level PDF-to-digital-twin wording for product positioning.
 - For deployed experience and feature walkthrough, use the live app: https://space-twin.vercel.app/
-
-## Request access form
-
-The form sends mail through Web3Forms. Set `VITE_ACCESS_KEY` when you build. Without it the page hides the “Request access” buttons.

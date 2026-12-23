@@ -8,7 +8,6 @@ import Questions from "../components/Questions.vue";
 import SiteFooter from "../components/SiteFooter.vue";
 import TeamView from "../components/TeamView.vue";
 import ToolGrid from "../components/ToolGrid.vue";
-import { ACCESS_KEY } from "../access.js";
 import { buildCards } from "../demo/board.js";
 import { samples } from "../demo/samples.js";
 
@@ -32,7 +31,7 @@ function showStory() {
       </a>
       <div class="nav-actions">
         <RouterLink class="nav-link" to="/demo">Demo</RouterLink>
-        <button v-if="ACCESS_KEY" class="solid compact" type="button" @click="access.open()">Request access</button>
+        <button class="solid compact" type="button" @click="access.open()">Request access</button>
       </div>
     </nav>
 
@@ -47,14 +46,14 @@ function showStory() {
         <p>Open the sample board, move a card and watch its pin change.</p>
         <div>
           <RouterLink class="solid large" to="/demo#board">Open the leasing board</RouterLink>
-          <button v-if="ACCESS_KEY" class="nav-link large" type="button" @click="access.open()">Request access</button>
+          <button class="nav-link large" type="button" @click="access.open()">Request access</button>
         </div>
       </section>
     </main>
 
     <SiteFooter />
 
-    <AccessForm v-if="ACCESS_KEY" ref="access" />
+    <AccessForm ref="access" />
   </div>
 </template>
 
