@@ -6,6 +6,8 @@ const props = defineProps({
   sample: { type: Object, required: true },
   shops: { type: Array, required: true },
   halls: { type: Array, required: true },
+  /** The rooms as scanned, laid under a changed plan so moved walls stay dark. */
+  under: { type: Array, default: () => [] },
   frame: { type: Array, required: true },
   lens: { type: String, default: "type" },
   selected: { type: String, default: null },
@@ -103,6 +105,7 @@ onBeforeUnmount(() => watcher?.disconnect());
     @keydown="step"
   >
     <image :href="sample.image" :width="sample.width" :height="sample.height" />
+    <polygon v-for="(room, i) in under" :key="`under-${i}`" class="under" :points="points(room)" />
     <polygon v-for="(hall, i) in halls" :key="i" class="hall" :points="points(hall)" />
     <g
       v-for="d in drawn"
@@ -146,6 +149,7 @@ onBeforeUnmount(() => watcher?.disconnect());
 .shop-plan { display: block; width: 100%; height: auto; }
 polygon { stroke: #17172b; stroke-width: 5; stroke-linejoin: round; }
 .hall { fill: #f4f3fb; }
+.under { fill: #17172b; }
 .hall, .shop { transition: opacity 420ms ease var(--delay, 200ms); }
 .shop { outline: none; }
 .shop.live, .pin.live { cursor: pointer; }

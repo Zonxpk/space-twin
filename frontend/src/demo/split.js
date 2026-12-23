@@ -13,11 +13,11 @@ function side(polygon, x, left) {
     return out;
   });
 }
-const size = (polygon) => Math.abs(polygon.reduce((sum, [x, y], i) => {
+export const size = (polygon) => Math.abs(polygon.reduce((sum, [x, y], i) => {
   const [nx, ny] = polygon[(i + 1) % polygon.length];
   return sum + x * ny - nx * y;
 }, 0)) / 2;
-const boundsOf = (polygon) => {
+export const boundsOf = (polygon) => {
   const [xs, ys] = [0, 1].map((i) => polygon.map((p) => p[i]));
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 };
