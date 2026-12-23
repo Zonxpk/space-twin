@@ -106,7 +106,7 @@ async function slide(apply, leadId) {
     const ghost = el.cloneNode(true);
     delete ghost.dataset.card;
     ghost.inert = true;
-    Object.assign(ghost.style, { position: "absolute", left: `${box.left - home.left}px`, top: `${box.top - home.top}px`, width: `${box.width}px`, transform: "", pointerEvents: "none" });
+    Object.assign(ghost.style, { position: "absolute", left: `${box.left - home.left}px`, top: `${box.top - home.top}px`, width: `${box.width}px`, transform: "", pointerEvents: "none", listStyle: "none" });
     root.value.append(ghost);
     ghost.animate([{ transform: "none", opacity: 1 }, { transform: `${between(into, box)} scale(0.9)`, opacity: 0 }], { duration: 300, easing: EASE }).finished.catch(() => {}).then(() => ghost.remove());
   }
@@ -280,7 +280,7 @@ defineExpose({ focus: (options) => title.value.focus(options) });
             <p class="who">{{ card ? `${card.who} · ${nameOf(columnOf[card.id])}` : "No open work on this shop" }}</p>
             <CardDetail :card="card ?? bareShop.card" :column="card ? columnOf[card.id] : null" @move="move(card.id, $event)" />
           </div>
-          <div v-else key="all">
+          <div v-else key="all" class="all">
             <h3>{{ cards.length - board.done.length }} jobs open on this floor</h3>
             <dl class="sums">
               <div v-for="(name, type) in TYPES" :key="type"><dt>{{ name }}</dt><dd>{{ cards.filter((c) => c.type === type && columnOf[c.id] !== "done").length }}</dd></div>
@@ -359,34 +359,38 @@ defineExpose({ focus: (options) => title.value.focus(options) });
 </template>
 
 <style scoped>
-.leasing { --ink: #17172b; --blue: #2b4dff; position: relative; display: grid; gap: 14px; width: 100%; max-width: 1480px; margin: 0 auto; color: var(--ink); }
+.leasing { --ink: #17172b; --blue: #2b4dff; position: relative; display: grid; grid-template: auto 1fr auto / max-content minmax(0, 1fr); gap: 12px 20px; width: 100%; max-width: 1480px; margin: 0 auto; color: var(--ink); }
 .leasing.dragging { cursor: grabbing; user-select: none; }
 h2, h3, p, ul { margin: 0; padding: 0; list-style: none; }
 button { border: 0; font: inherit; color: inherit; cursor: pointer; }
 button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
-.top-side { display: grid; grid-template-columns: max-content minmax(320px, 1fr); gap: 16px; }
-.plan-side { display: grid; gap: 9px; min-width: 0; }
-/* The plan gives way on short screens, so the top of the board stays in view below it. */
-.plan-card { width: min(62vw, clamp(250px, 44dvh, 520px) * var(--ratio)); }
+.top-side { display: contents; }
+.plan-side { display: grid; grid-area: 1 / 1 / 3 / 2; align-content: start; gap: 9px; min-width: 0; }
+header { grid-area: 1 / 2; }
+.board-side { grid-column: 1 / -1; }
+/* The plan and its details take 40% of the screen below the steps (125px), and the board takes 60%. */
+.plan-card { width: min(46vw, clamp(190px, 40dvh - 92px, 460px) * var(--ratio)); }
 .plan-card { overflow: hidden; border-radius: 14px; background: #f1f1f2; box-shadow: 0 24px 50px -24px rgba(50, 28, 110, 0.5), 0 2px 8px rgba(50, 28, 110, 0.12); }
 .ring { fill: none; stroke: var(--blue); stroke-width: 14; pointer-events: none; }
-.key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; font-weight: 500; }
+.key { display: flex; flex-wrap: wrap; width: 0; min-width: 100%; gap: 4px 14px; font-size: 13px; font-weight: 500; }
 .key li { display: flex; align-items: center; gap: 6px; }
 .key i { width: 12px; height: 12px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--ink); }
 .soon { background: #ff8a9f; } .mid { background: #ffd65c; } .late { background: #a8e6cb; } .empty { background: #fff; }
-.about-card { min-width: 0; min-height: 350px; box-sizing: border-box; padding: 20px 24px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(50, 28, 110, 0.12), 0 14px 30px -20px rgba(50, 28, 110, 0.4); }
+.about-card { min-width: 0; grid-area: 2 / 2; box-sizing: border-box; padding: 16px 22px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(50, 28, 110, 0.12), 0 14px 30px -20px rgba(50, 28, 110, 0.4); }
 .about-card h3 { font-size: 20px; line-height: 1.2; font-weight: 650; letter-spacing: -0.02em; text-wrap: balance; }
-.who { margin: 4px 0 12px; font-size: 14px; color: #55556c; }
+.who { margin: 2px 0 8px; font-size: 14px; color: #55556c; }
 .swap-enter-active, .swap-leave-active { transition: opacity 140ms ease, transform 220ms cubic-bezier(0.3, 0.9, 0.3, 1); }
 .swap-enter-from { opacity: 0; transform: translateY(8px); }
 .swap-leave-to { opacity: 0; }
 
-.sums { margin: 12px 0 18px; font-size: 14px; }
+.all { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
+.all h3 { grid-column: 1 / -1; }
+.sums { margin: 8px 0 0; font-size: 14px; }
 .sums div { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(23, 23, 43, 0.12); }
 .sums dt { color: #55556c; }
 .sums dd { margin: 0; font-weight: 600; }
-.stake { font-size: 27px; line-height: 1.15; font-weight: 700; letter-spacing: -0.03em; }
+.stake { margin-top: 14px; font-size: 27px; line-height: 1.15; font-weight: 700; letter-spacing: -0.03em; }
 .stake small { display: block; margin-top: 4px; font-size: 14px; font-weight: 400; letter-spacing: 0; color: #45455f; }
 
 .board-side { min-width: 0; }
@@ -401,7 +405,7 @@ header p { margin-top: 4px; color: #4c4c52; }
 header .said { min-height: 21px; margin: 0 0 0 auto; font-size: 14px; font-weight: 600; color: var(--ink); }
 .tabs { display: none; }
 
-.columns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.columns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; min-height: calc(60dvh - 150px); }
 .column { padding: 10px; border-radius: 18px; background: #e9e8f1; transition: background 160ms ease; }
 .column.over { background: #dcd9f5; }
 .column h3 { display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 2px 8px; font-size: 14px; line-height: 1.2; font-weight: 650; }
@@ -439,8 +443,9 @@ header .said { min-height: 21px; margin: 0 0 0 auto; font-size: 14px; font-weigh
 .keys { margin-top: 14px; font-size: 13px; line-height: 1.5; color: #55556c; }
 
 @media (max-width: 980px) {
-  .leasing { gap: 12px; }
+  .leasing { display: flex; flex-direction: column; gap: 12px; }
   .top-side { position: sticky; z-index: 4; top: 0; display: block; margin: 0 -16px; padding: 8px 8px 10px; background: var(--soft, #f5f5f7); }
+  .plan-side { gap: 8px; }
   .plan-card { max-width: min(620px, 78svh); width: 100%; margin: 0 auto; }
   .key { justify-content: center; gap: 2px 12px; font-size: 12px; }
   .key li:last-child { display: none; }
@@ -454,7 +459,7 @@ header .said { min-height: 21px; margin: 0 0 0 auto; font-size: 14px; font-weigh
   .tabs button { flex: 1; min-height: 44px; padding: 0 4px; border-radius: 11px; background: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
   .tabs button span { margin-left: 5px; font-weight: 500; color: #55556c; }
   .tabs button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 4px rgba(40, 20, 100, 0.25); }
-  .columns { grid-template-columns: minmax(0, 1fr); }
+  .columns { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .column { display: none; padding: 0; background: none; }
   .column.here { display: block; }
   .column h3 { display: none; }

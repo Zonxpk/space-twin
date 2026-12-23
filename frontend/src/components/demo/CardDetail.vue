@@ -20,14 +20,17 @@ const action = computed(() => NEXT[props.column]);
     </dl>
     <p class="value">{{ card.value }}<small>{{ card.note }}</small></p>
     <template v-if="action">
-      <p class="next"><strong>Next step</strong>{{ card.next }}</p>
-      <button type="button" @click="$emit('move', action[1])">{{ action[0] }}</button>
+      <div class="act">
+        <p class="next"><strong>Next step</strong>{{ card.next }}</p>
+        <button type="button" @click="$emit('move', action[1])">{{ action[0] }}</button>
+      </div>
     </template>
   </div>
 </template>
 
 <style scoped>
-.detail { display: grid; gap: 14px; color: #17172b; font-size: 14px; }
+.detail, .act { display: grid; gap: 14px; }
+.detail { color: #17172b; font-size: 14px; }
 dl, dd, p { margin: 0; }
 dl div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid rgba(23, 23, 43, 0.12); }
 dt { color: #55556c; }
@@ -39,5 +42,15 @@ dd { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 13px; background: #2b4dff; color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 button:hover { background: #1c3ce6; }
 button:focus-visible { outline: 3px solid #17172b; outline-offset: 2px; }
-@media (min-width: 981px) { button { justify-self: start; min-width: 240px; } }
+@media (min-width: 981px) {
+  .detail { grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }
+  .act { grid-column: 2; grid-row: 1 / 3; gap: 10px; }
+  .value { font-size: 22px; }
+  button { justify-self: start; min-width: 200px; }
+}
+@media (min-width: 1240px) {
+  .detail { grid-template-columns: 1fr 0.85fr 1.3fr; }
+  .act { grid-column: 3; grid-row: 1; }
+  .value { padding-top: 6px; }
+}
 </style>

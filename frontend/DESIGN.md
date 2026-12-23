@@ -82,7 +82,7 @@ The board is the last step of `/demo`, and `/demo#board` opens it directly.
 - **Pins:** one per card. To check is dark with a question mark, Doing is yellow with a play mark, Waiting is white with a pause mark, Done is green with a tick.
 - **Moving a card:** drag it, use “Move to”, or press Shift with the left or right arrow. Undo and Reset are always in view. More than three cards in Doing shows a warning but blocks nothing.
 - **Made-up progress is labelled.** Renewals and empty shops start in different columns so the board is not one long list, and the page says so.
-- **Plan on top, board below.** The picked shop's details sit beside the plan. The plan shrinks on short screens so the top of the board stays in view.
+- **Plan on top, board below, 40 to 60.** Below the steps, the plan and the picked shop's details take about 40% of the screen height and the board takes 60%. The title and details sit beside the plan.
 - **Picking a shop filters the board.** All of its cards stay, outlined in blue, and the rest of each column folds into “+n”. Pick it again or press Escape to clear. With nothing picked, a column of five or more shows three cards and “+n”.
 - **On a phone** the plan stays on top and the columns become four tabs.
 
