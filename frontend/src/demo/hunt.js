@@ -1,8 +1,8 @@
 import { describeUnit, readSpaces, reconcile } from "./plan.js";
 
-const baht = (n) => `฿${Math.round(n).toLocaleString("en-US")}`;
-const sqm = (n) => `${n} sqm`;
-const months = (n) => `${n} ${n === 1 ? "month" : "months"}`;
+export const baht = (n) => `฿${Math.round(n).toLocaleString("en-US")}`;
+export const sqm = (n) => `${n} sqm`;
+export const months = (n) => `${n} ${n === 1 ? "month" : "months"}`;
 
 const TYPES = {
   "Food & drink": "food",
@@ -80,7 +80,14 @@ const FINDINGS = {
     value: "Nobody is billed",
     note: "It is drawn on the plan, but no row matches it.",
   }),
+  nospace: ({ row }) => ({
+    title: `${row.code} is not on the plan`,
+    rows: [["Billed", sqm(row.billedArea)], ["On the plan", "No"]],
+    value: "No space found",
+    note: "The rent roll lists it, but no space on the plan fits.",
+  }),
 };
+export const describeIssue = (issue) => FINDINGS[issue.kind](issue);
 
 function shopCard(unit, d) {
   const read = unit.confidence ? [["Label read with", `${Math.round(unit.confidence * 100)}% confidence`]] : [];
@@ -114,7 +121,7 @@ export function buildHunt(sample) {
       name: d.tenant ?? (d.status === "vacant" && !issue ? "Empty" : null),
       tones: Object.fromEntries(LENSES.map((lens) => [lens.id, d.status === "let" ? lens.tone(d) : "empty"])),
       problem: Boolean(issue),
-      card: issue ? FINDINGS[issue.kind](issue) : shopCard(unit, d),
+      card: issue ? describeIssue(issue) : shopCard(unit, d),
       money: issue?.monthly ?? 0,
     };
   });

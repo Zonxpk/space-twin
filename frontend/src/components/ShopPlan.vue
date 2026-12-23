@@ -33,7 +33,7 @@ function lines({ name, bounds: [x0, y0, x1, y1] }) {
 }
 
 const drawn = computed(() => {
-  const roomy = k.value < 1.4;
+  const roomy = k.value < 1.2;
   return props.shops.map((shop) => {
     const [x0, y0, x1, y1] = shop.bounds;
     const kiosk = isKiosk(shop);
@@ -41,7 +41,7 @@ const drawn = computed(() => {
     const text = lines(shop);
     const at = { x: (x0 + x1) / 2, y: shop.polygon.length > 5 ? y0 + (y1 - y0) * 0.34 : (y0 + y1) / 2, anchor: "middle" };
     if (kiosk && !roomy) Object.assign(at, mine ? { x: x0 - 14, anchor: "end" } : { x: x1 + 14, anchor: "start" });
-    else if (mine && !roomy) at.y = y0 + (y1 - y0) * 0.8;
+    else if (y1 - y0 > 200 && (mine > 1 || (mine && !roomy))) at.y = y0 + (y1 - y0) * 0.8;
     return {
       ...shop,
       shop,
@@ -60,11 +60,11 @@ const placedPins = computed(() => {
     const shop = props.shops.find((s) => s.id === pin.shop);
     if (!shop) return [];
     const nth = (seen[pin.shop] = (seen[pin.shop] ?? -1) + 1);
-    const [x0, y0, x1] = shop.bounds;
-    const kiosk = isKiosk(shop);
-    const x = kiosk ? x1 + 38 * k.value - 30 : x0 + 42 * k.value;
-    const y = kiosk ? y0 - 14 + (k.value - 1) * 24 : y0 + (42 + nth * 68) * k.value;
-    return [{ ...pin, x, y }];
+    const [x0, y0, x1, y1] = shop.bounds;
+    const n = k.value;
+    if (isKiosk(shop)) return [{ ...pin, x: x1 + 38 * n - 30, y: y0 - 14 + (n - 1) * 24 }];
+    if (y1 - y0 < 200) return [{ ...pin, x: x1 - 24 * n, y: y0 - 8 * n }];
+    return [{ ...pin, x: x0 + 42 * n, y: y0 + (42 + nth * 68) * n }];
   });
 });
 

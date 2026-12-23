@@ -1,6 +1,7 @@
 <script setup>
-import { computed, nextTick, ref, watch } from "vue";
-import { RouterLink } from "vue-router";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { RouterLink, useRoute } from "vue-router";
+import LeasingBoard from "../components/demo/LeasingBoard.vue";
 import PlanView from "../components/demo/PlanView.vue";
 import SiteFooter from "../components/SiteFooter.vue";
 import { samples } from "../demo/samples.js";
@@ -13,7 +14,8 @@ const steps = [
   { id: "measure", name: "Measure", next: "Match the rent roll" },
   { id: "match", name: "Match", next: "Review the differences" },
   { id: "review", name: "Review", next: "See the result" },
-  { id: "decide", name: "Decide", next: null },
+  { id: "decide", name: "Decide", next: "Open the leasing board" },
+  { id: "board", name: "Act", next: null },
 ];
 const layers = [
   { id: "occupancy", name: "Occupancy", key: [["b2", "Let"], ["vacant", "Vacant"], ["check", "Not linked"]] },
@@ -27,6 +29,7 @@ const step = ref("scan");
 const layer = ref("occupancy");
 const selected = ref(null);
 const decisions = ref({});
+const moves = ref([]);
 const metres = ref(samples[0].dimension.metres);
 const issueAt = ref(0);
 const heading = ref(null);
@@ -96,6 +99,7 @@ const issueReason = {
 
 function clear() {
   decisions.value = {};
+  moves.value = [];
   selected.value = null;
   issueAt.value = 0;
 }
@@ -139,6 +143,12 @@ function download() {
 
 // Decisions were made against the old areas, so a new scale has to be reviewed again.
 watch(knownLength, clear);
+
+// Pages are prerendered without a hash, so a link to the board is followed after mounting.
+const route = useRoute();
+onMounted(() => {
+  if (route.hash === "#board") step.value = "board";
+});
 </script>
 
 <template>
@@ -154,7 +164,7 @@ watch(knownLength, clear);
     </header>
 
     <main>
-      <section ref="workspace" class="workspace" aria-label="Floor plan demo">
+      <section ref="workspace" class="workspace" :class="{ acting: step === 'board' }" aria-label="Floor plan demo">
         <div class="stage">
           <ol class="steps">
             <li v-for="(s, i) in steps" :key="s.id">
@@ -163,7 +173,16 @@ watch(knownLength, clear);
               </button>
             </li>
           </ol>
-          <div class="sheet" :class="{ paper: step !== 'decide' }">
+          <LeasingBoard
+            v-if="step === 'board'"
+            ref="heading"
+            :key="sample.id"
+            v-model:moves="moves"
+            :sample="sample"
+            :metres="knownLength"
+            :decisions="decisions"
+          />
+          <div v-else class="sheet" :class="{ paper: step !== 'decide' }">
             <PlanView
               :key="sample.id"
               :sample="sample"
@@ -187,7 +206,7 @@ watch(knownLength, clear);
           </div>
         </div>
 
-        <aside class="panel">
+        <aside v-if="step !== 'board'" class="panel">
           <div class="panel-body">
             <template v-if="step === 'scan'">
               <h1 ref="heading" tabindex="-1">Does the floor plan match the rent roll?</h1>
@@ -341,9 +360,10 @@ watch(knownLength, clear);
             </template>
           </div>
 
-          <footer class="panel-foot">
+          <footer class="panel-foot" :class="{ last: step === 'decide' }">
             <template v-if="step === 'decide'">
-              <button type="button" class="solid" @click="download">Download as CSV</button>
+              <button type="button" class="solid" @click="go('board')">{{ steps[stepAt].next }}</button>
+              <button type="button" class="quiet" @click="download">Download as CSV</button>
               <button type="button" class="quiet" @click="restart">Start again</button>
             </template>
             <button v-else type="button" class="solid" @click="go(steps[stepAt + 1].id)">{{ steps[stepAt].next }}</button>
@@ -390,6 +410,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: l
 .made-up { font-size: 13px; color: var(--muted); white-space: nowrap; }
 
 .workspace { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 420px; height: calc(100dvh - 60px); min-height: 560px; }
+.workspace.acting { grid-template: auto / minmax(0, 1fr); height: auto; min-height: calc(100dvh - 60px); }
 .stage { display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 0; padding: 18px 24px 24px; background: var(--soft); }
 .steps { display: flex; gap: 4px; }
 .steps li { flex: 1; }
@@ -455,6 +476,8 @@ tr.on td { background: var(--soft); }
 .todo button:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .panel-foot { display: flex; align-items: center; gap: 18px; padding: 16px 28px; border-top: 1px solid var(--line); background: #fff; }
+.panel-foot.last { flex-wrap: wrap; gap: 14px 24px; }
+.last .solid { flex-basis: 100%; }
 .solid { flex: 1; padding: 13px 22px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; text-align: center; }
 .solid:hover { background: #2a2a31; }
 .quiet { font-weight: 500; }
@@ -470,6 +493,7 @@ tr.on td { background: var(--soft); }
   .bar { gap: 14px; padding: 0 16px; }
   .made-up, .plans small { display: none; }
   .workspace { grid-template: auto / minmax(0, 1fr); height: auto; min-height: 0; }
+  .workspace.acting { min-height: 0; }
   .stage { padding: 12px 16px 16px; }
   .sheet { overflow-x: auto; place-items: start; }
   .sheet :deep(.at-decide), .sheet :deep(.at-match), .sheet :deep(.at-measure) { min-width: 680px; }
