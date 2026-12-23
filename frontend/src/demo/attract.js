@@ -13,16 +13,19 @@ export const LENGTH = RUN + (RUNS - 1) * (RUN - PINS);
 const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 const between = (t, from, to) => ease(Math.min(1, Math.max(0, (t - from) / (to - from))));
 
+/** How far down the wall its handle sits, clear of the shop's name. */
+export const HANDLE_AT = 0.3;
+
 /** Where the cursor waits once the edit is done, next to the wall the visitor can pull. */
-export const restBy = ([, y0, x1, y1]) => [x1 + 4, y0 + (y1 - y0) * 0.56];
+export const restBy = ([, y0, x1, y1]) => [x1 + 4, y0 + (y1 - y0) * (HANDLE_AT + 0.05)];
 
 export function attract(ms, shop) {
   const second = ms >= RUN;
   const t = Math.min(RUN, second ? PINS + ((ms - RUN) % (RUN - PINS)) : ms);
   const [x0, y0, x1, y1] = shop.bounds;
   const billed = shop.edit.billed / shop.area;
-  const midway = (y0 + y1) / 2;
-  const edge = (share) => [x0 + (x1 - x0) * share, midway];
+  const handle = y0 + (y1 - y0) * HANDLE_AT;
+  const edge = (share) => [x0 + (x1 - x0) * share, handle];
   const spot = [x0 + (x1 - x0) * 0.45, y0 + (y1 - y0) * 0.68];
   const rest = restBy(shop.bounds);
   const share = t < CLICK ? 1 : billed + (1 - billed) * between(t, PULL, WALL);

@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from "v
 import { RouterLink } from "vue-router";
 import ShopPlan from "./ShopPlan.vue";
 import { LENSES, buildHunt, tryWall } from "../demo/hunt.js";
-import { LENGTH, attract, restBy } from "../demo/attract.js";
+import { HANDLE_AT, LENGTH, attract, restBy } from "../demo/attract.js";
 
 const props = defineProps({ sample: { type: Object, required: true } });
 
@@ -50,6 +50,12 @@ const box = computed(() => {
   const x1 = x0 + (wall - x0) * share.value;
   return { x: x0, y: y0, width: x1 - x0, height: y1 - y0, corners: [[x0, y0], [x1, y0], [x0, y1], [x1, y1]] };
 });
+/** The area tag hangs below the shop. On a small plan it sits inside, starting at the left wall, so it covers no codes. */
+function tagAt(k) {
+  const { x, y, width, height } = box.value;
+  if (k < 1.4 || height < 200) return [x + width / 2, y + height + 35 * k];
+  return [Math.min(x + 76 * k, FIT[0] + FIT[2] - 80 * k), y + height * 0.71];
+}
 /** The strip between the size billed and the outline. */
 const gap = computed(() => {
   const { edit, bounds: [x0, y0, x1, y1], area } = selected.value;
@@ -61,7 +67,7 @@ const gap = computed(() => {
 const aside = computed(() => selected.value.bounds[2] > 1500 && selected.value.bounds[1] < 600);
 const cursor = computed(() => {
   const [x0, y0, x1, y1] = guide.value.bounds;
-  const at = lead.value ?? (guide.value === hunt[0] ? restBy(hunt[0].bounds) : [x0 + (x1 - x0) * 0.74, y0 + (y1 - y0) * (y0 > 700 ? 0.2 : 0.72)]);
+  const at = lead.value ?? (guide.value.id === hunt[0].id ? restBy(hunt[0].bounds) : [x0 + (x1 - x0) * 0.74, y0 + (y1 - y0) * (y0 > 700 ? 0.2 : 0.72)]);
   const [left, top, width, height] = frame.value;
   return { left: `${((at[0] - left) / width) * 100}%`, top: `${((at[1] - top) / height) * 100}%` };
 });
@@ -220,13 +226,12 @@ onBeforeUnmount(() => {
   <div ref="root" class="hunt" :class="[`is-${phase}`, { playing }]" @pointerdown.capture="stopPlaying" @keydown.capture="stopPlaying">
     <div class="glow" aria-hidden="true" />
     <div ref="sheet" class="sheet">
-      <ShopPlan :sample="sample" :shops="shops" :halls="halls" :frame="frame" :lens="lens.id" :selected="selected.id" :unread="unread" :pins="pins" @pick="pick" @pin="pick(hunt.find((s) => s.id === $event.shop))">
+      <ShopPlan :sample="sample" :shops="shops" :halls="halls" :frame="frame" :lens="lens.id" :selected="selected.id" :unread="unread" :strip="phase === 'ready' ? gap : null" :pins="pins" @pick="pick" @pin="pick(hunt.find((s) => s.id === $event.shop))">
         <template #default="{ k }">
           <g v-if="phase === 'ready'" class="mark">
-            <rect v-if="gap" class="gap" v-bind="gap" />
             <rect class="outline" :x="box.x" :y="box.y" :width="box.width" :height="box.height" :stroke-width="8 * k" />
             <rect v-for="([x, y], i) in box.corners" :key="i" class="corner" :x="x - 12 * k" :y="y - 12 * k" :width="24 * k" :height="24 * k" :stroke-width="6 * k" />
-            <g :transform="`translate(${box.x + box.width / 2} ${k > 1.4 && box.height > 200 ? box.y + box.height * 0.71 : box.y + box.height + 35 * k}) scale(${k})`">
+            <g :transform="`translate(${tagAt(k).join(' ')}) scale(${k})`">
               <rect class="size" x="-76" y="-23" width="152" height="46" rx="9" />
               <text class="size-text" y="10">{{ tried.area }} sqm</text>
             </g>
@@ -240,7 +245,8 @@ onBeforeUnmount(() => {
               :aria-valuemin="Math.round(selected.area * 0.7)"
               :aria-valuemax="Math.round(selected.area * 1.15)"
               :aria-valuetext="`${tried.area} sqm`"
-              :transform="`translate(${box.x + box.width} ${box.y + box.height / 2}) scale(${k})`"
+              :transform="`translate(${box.x + box.width} ${box.y + box.height * HANDLE_AT}) scale(${k})`"
+              @touchstart.prevent
               @pointerdown="onGrab"
               @pointermove="onPull"
               @pointerup="pulling = false"
@@ -256,7 +262,7 @@ onBeforeUnmount(() => {
       <button v-if="zoomed" class="whole" type="button" @click="show(null)">Whole plan</button>
       <div v-show="guided" class="cursor" :class="{ pressed }" :style="cursor" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M3 2l18 8-8 3-3 8z" /></svg>
-        <b>{{ !playing && guide === hunt[0] ? "Now you pull it" : "Space Twin" }}</b>
+        <b>{{ !playing && guide.id === hunt[0].id ? "Your turn" : "Space Twin" }}</b>
       </div>
     </div>
 
@@ -314,7 +320,6 @@ h2, p, dl, dd, ul { margin: 0; padding: 0; }
 :is(li, .tray) .late, .hunt > :deep(.tile.late) { background: #a8e6cb; }
 :is(li, .tray) .empty, .hunt > :deep(.tile.empty) { background: #fff; }
 
-.gap { fill: var(--look); opacity: 0.85; }
 .handle { pointer-events: all; cursor: ew-resize; touch-action: none; outline: none; }
 .reach { fill: transparent; }
 .grip { fill: #fff; stroke: var(--blue); stroke-width: 6; }
@@ -390,6 +395,7 @@ h2, p, dl, dd, ul { margin: 0; padding: 0; }
   .hunt { display: grid; gap: 12px; margin: 0 16px; }
   .sheet { margin: 0 -8px; }
   .cursor b { display: none; }
+  .cursor svg { width: 23px; height: 23px; }
   .panel, .panel.aside { position: static; order: 1; width: auto; min-height: 0; transform: none; }
   .bar { position: static; order: 2; align-items: stretch; gap: 12px; width: auto; max-width: none; margin: 0; padding: 7px 7px 14px; }
   .lenses button { flex: 1; padding: 12px 4px; }

@@ -10,6 +10,8 @@ const props = defineProps({
   lens: { type: String, default: "type" },
   selected: { type: String, default: null },
   unread: { type: Set, default: () => new Set() },
+  /** A strip of one shop to colour in, drawn under its name. */
+  strip: { type: Object, default: null },
   pins: { type: Array, default: () => [] },
   live: { type: Boolean, default: true },
 });
@@ -119,8 +121,9 @@ onBeforeUnmount(() => watcher?.disconnect());
     >
       <rect v-if="d.kiosk && k > 1.4" class="hit" :x="d.bounds[0] - 100" :y="d.bounds[1] - 50" :width="d.bounds[2] - d.bounds[0] + 200" height="164" />
       <polygon :class="d.tones[lens]" :points="d.points" />
+      <rect v-if="strip && d.id === selected" class="strip" v-bind="strip" />
       <template v-if="!unread.has(d.id)">
-        <text class="code" :style="{ fontSize: `${d.lines.length || (k > 1.4 && !d.kiosk) ? size.code : size.small}px`, textAnchor: d.at.anchor }" :x="d.at.x" :y="d.lines.length ? d.at.y : d.at.y + size.small * 0.36">{{ d.code }}</text>
+        <text class="code" :style="{ fontSize: `${d.lines.length || (k > 1.4 && !d.kiosk) ? size.code : size.small}px`, textAnchor: d.at.anchor }" :x="d.at.x" :y="d.lines.length ? d.at.y : d.at.y + size.small * 0.36">{{ d.code === "Unread label" ? "?" : d.code }}</text>
         <text v-for="(line, i) in d.lines" :key="line" class="name" :style="{ fontSize: `${size.name}px` }" :x="d.at.x" :y="d.at.y + size.name * (1.48 + i * 1.2)">{{ line }}</text>
       </template>
     </g>
@@ -149,6 +152,7 @@ polygon { stroke: #17172b; stroke-width: 5; stroke-linejoin: round; }
 .shop polygon { transition: fill 320ms ease; }
 .shop.live:hover polygon { filter: brightness(1.06) saturate(1.1); }
 .shop:focus-visible polygon { stroke: #2b4dff; stroke-width: 14; }
+.strip { fill: #ff3366; opacity: 0.85; pointer-events: none; }
 .hit { fill: transparent; }
 text { fill: #17172b; text-anchor: middle; pointer-events: none; }
 .code { font-weight: 700; letter-spacing: -0.02em; }

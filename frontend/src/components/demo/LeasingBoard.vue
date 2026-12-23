@@ -14,7 +14,7 @@ const props = defineProps({
 const moves = defineModel("moves", { type: Array, required: true });
 
 const lens = LENSES.find((l) => l.id === "lease");
-const { shops, halls } = buildHunt(props.sample);
+const { shops, halls } = buildHunt(props.sample, props.metres);
 const shopById = new Map(shops.map((s) => [s.id, s]));
 const xs = [...shops.map((s) => s.polygon), ...halls].flat().map((p) => p[0]);
 const ys = [...shops.map((s) => s.polygon), ...halls].flat().map((p) => p[1]);
@@ -129,6 +129,11 @@ function onKey(event, id) {
 
 let press = null;
 let swallowClick = false;
+/** The browser may send a click right after a drop. That one must not open the card. */
+function skipClick() {
+  swallowClick = true;
+  setTimeout(() => { swallowClick = false; });
+}
 function onDown(event, id) {
   swallowClick = false;
   if (event.pointerType === "touch" || event.button !== 0 || event.target.closest(".menu, .move, .detail")) return;
@@ -154,7 +159,7 @@ function onUp() {
   const dropped = drag.value;
   press = null;
   if (!dropped) return;
-  swallowClick = true;
+  skipClick();
   if (!dropped.to) return change(moves.value);
   const list = board.value[dropped.to].filter((c) => c.id !== dropped.id);
   const at = board.value[dropped.to].findIndex((c) => c.id === dropped.id);
@@ -166,7 +171,6 @@ function onEscape(event) {
   if (event.key !== "Escape") return;
   if (drag.value) {
     press = null;
-    swallowClick = true;
     change(moves.value);
   } else if (menu.value) {
     const id = menu.value;
@@ -307,14 +311,15 @@ h2, h3, p, ul { margin: 0; padding: 0; list-style: none; }
 button { border: 0; font: inherit; color: inherit; cursor: pointer; }
 button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
-.plan-side { position: sticky; top: 18px; display: grid; gap: 14px; min-width: 0; }
+.plan-side { position: sticky; top: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; max-height: calc(100dvh - 36px); }
+.plan-card, .key { flex: none; }
 .plan-card { overflow: hidden; border-radius: 14px; background: #f1f1f2; box-shadow: 0 24px 50px -24px rgba(50, 28, 110, 0.5), 0 2px 8px rgba(50, 28, 110, 0.12); }
 .ring { fill: none; stroke: var(--blue); stroke-width: 14; pointer-events: none; }
 .key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; font-weight: 500; }
 .key li { display: flex; align-items: center; gap: 6px; }
 .key i { width: 12px; height: 12px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--ink); }
 .soon { background: #ff8a9f; } .mid { background: #ffd65c; } .late { background: #a8e6cb; } .empty { background: #fff; }
-.about-card { padding: 20px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(50, 28, 110, 0.12), 0 14px 30px -20px rgba(50, 28, 110, 0.4); }
+.about-card { min-height: 0; overflow-y: auto; padding: 20px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(50, 28, 110, 0.12), 0 14px 30px -20px rgba(50, 28, 110, 0.4); }
 .about-card h3 { font-size: 20px; line-height: 1.2; font-weight: 650; letter-spacing: -0.02em; text-wrap: balance; }
 .who { margin: 4px 0 12px; font-size: 14px; color: #55556c; }
 .swap-enter-active, .swap-leave-active { transition: opacity 140ms ease, transform 220ms cubic-bezier(0.3, 0.9, 0.3, 1); }
@@ -364,8 +369,8 @@ header p { margin-top: 4px; color: #4c4c52; }
 
 @media (max-width: 980px) {
   .leasing { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .plan-side { z-index: 4; top: 0; gap: 8px; margin: 0 -16px; padding: 8px 8px 10px; background: var(--soft, #f5f5f7); }
-  .plan-card { max-width: 620px; width: 100%; margin: 0 auto; }
+  .plan-side { z-index: 4; top: 0; max-height: none; gap: 8px; margin: 0 -16px; padding: 8px 8px 10px; background: var(--soft, #f5f5f7); }
+  .plan-card { max-width: min(620px, 78svh); width: 100%; margin: 0 auto; }
   .key { justify-content: center; gap: 2px 12px; font-size: 12px; }
   .key li:last-child { display: none; }
   .card { scroll-margin: 300px 0 12px; }
@@ -386,6 +391,7 @@ header p { margin-top: 4px; color: #4c4c52; }
   .menu button { min-height: 46px; background: #eef0ff; font-weight: 600; }
   .keys span { display: none; }
 }
+@media (max-width: 980px) and (max-height: 480px) { .plan-side { position: static; } .card { scroll-margin: 12px; } }
 @media (prefers-reduced-motion: reduce) {
   .swap-enter-active, .swap-leave-active, .card, .column { transition: none; }
 }

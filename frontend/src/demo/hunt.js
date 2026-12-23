@@ -121,10 +121,10 @@ export function tryWall(shop, share) {
 }
 
 /** Everything the landing hero shows, worked out from one saved sample. */
-export function buildHunt(sample) {
-  const { issues } = reconcile(sample);
+export function buildHunt(sample, metres) {
+  const { issues } = reconcile(sample, { metres });
   const decisions = Object.fromEntries(issues.map((i) => [i.id, i.options[0].id]));
-  const settled = reconcile(sample, { decisions });
+  const settled = reconcile(sample, { metres, decisions });
 
   const shops = settled.units.map((unit) => {
     const d = describeUnit(unit);
