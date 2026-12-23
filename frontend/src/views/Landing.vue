@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import SiteFooter from "../components/SiteFooter.vue";
 import PlanFigure from "../components/PlanFigure.vue";
 import DetailedFloorplanMock from "../components/DetailedFloorplanMock.vue";
-import SpartialCanvas from "../components/SpartialCanvas.vue";
+import Hero from "../components/Hero.vue";
 
 const demoSteps = [
   {
@@ -48,18 +48,15 @@ const email = ref("");
 const company = ref("");
 const submitted = ref(false);
 const activeDemo = ref("pdf");
-const heroDemo = ref("pdf");
 const reducedMotion = ref(false);
 const beatDir = ref(1);
 
 const activeStep = computed(() => demoSteps.find((step) => step.id === activeDemo.value) ?? demoSteps[0]);
 const activeIndex = computed(() => demoSteps.findIndex((step) => step.id === activeDemo.value));
-const heroStep = computed(() => demoSteps.find((step) => step.id === heroDemo.value) ?? demoSteps[0]);
 
 let stepObserver;
 let motionQuery;
 let theaterQuery;
-let heroSequenceTimer;
 let pinFrame = 0;
 let lastPinIndex = 0;
 
@@ -78,22 +75,8 @@ function closeAccess() {
   accessOpen.value = false;
 }
 
-function stopHeroSequence() {
-  if (heroSequenceTimer) window.clearInterval(heroSequenceTimer);
-  heroSequenceTimer = undefined;
-}
-
-function startHeroSequence() {
-  stopHeroSequence();
-  let heroIndex = Math.max(0, demoSteps.findIndex((step) => step.id === heroDemo.value));
-  heroSequenceTimer = window.setInterval(() => {
-    heroIndex = (heroIndex + 1) % demoSteps.length;
-    heroDemo.value = demoSteps[heroIndex].id;
-  }, 1700);
-}
-
 function watchDemo() {
-  activeDemo.value = reducedMotion.value ? "ready" : heroDemo.value;
+  activeDemo.value = reducedMotion.value ? "ready" : "pdf";
   document.querySelector("#product-theater")?.scrollIntoView({
     behavior: reducedMotion.value ? "auto" : "smooth",
     block: "start",
@@ -104,12 +87,8 @@ function setMotionPreference(event) {
   reducedMotion.value = event.matches;
   if (event.matches) {
     activeDemo.value = "ready";
-    heroDemo.value = "ready";
-    stopHeroSequence();
     teardownTheaterScroll();
   } else {
-    heroDemo.value = "pdf";
-    startHeroSequence();
     observeDemoSteps();
   }
 }
@@ -197,9 +176,7 @@ onMounted(() => {
 
   if (reducedMotion.value) {
     activeDemo.value = "ready";
-    heroDemo.value = "ready";
   } else {
-    startHeroSequence();
     observeDemoSteps();
   }
 
@@ -208,7 +185,6 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   teardownTheaterScroll();
-  stopHeroSequence();
   motionQuery?.removeEventListener?.("change", setMotionPreference);
   theaterQuery?.removeEventListener?.("change", observeDemoSteps);
   window.removeEventListener("keydown", onKeydown);
@@ -229,44 +205,7 @@ onBeforeUnmount(() => {
     </nav>
 
     <main>
-      <header id="top" class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow">Space Twin · Floorplan to operational twin</p>
-          <h1>
-            Map in<br />
-            <span>Live copy out</span>
-          </h1>
-          <p class="hero-sub">
-            Space Twin understands the drawing, resolves usable spaces, and keeps operational data attached to the geometry
-            your team already recognizes.
-          </p>
-          <div class="hero-actions">
-            <RouterLink class="solid" to="/demo">Try the demo</RouterLink>
-            <button class="watch" type="button" @click="watchDemo">
-              Watch the demo
-              <span aria-hidden="true">↓</span>
-            </button>
-          </div>
-          <p class="hero-note">Three sample malls · No sign-up</p>
-        </div>
-
-        <div class="hero-visual">
-          <button class="hero-aperture" type="button" aria-label="Jump to the Space Twin product demo" @click="watchDemo">
-            <span class="aperture-glow" aria-hidden="true"></span>
-            <span class="aperture-window" :class="`state-${heroDemo}`" aria-hidden="true">
-              <span class="aperture-canvas">
-                <SpartialCanvas class="aperture-product" :mode="heroDemo" />
-              </span>
-              <span class="aperture-sequence">
-                <span v-for="(step, index) in demoSteps" :key="`hero-${step.id}`" :class="{ active: step.id === heroDemo }">
-                  {{ index + 1 }} {{ step.id === 'pdf' ? 'Floorplan' : step.id === 'crop' ? 'Isolate' : step.id === 'labels' ? 'Label' : step.id === 'live' ? 'Connect' : 'Twin' }}
-                </span>
-              </span>
-            </span>
-            <span class="aperture-caption">The same floor, progressively understood <i>↓</i></span>
-          </button>
-        </div>
-      </header>
+      <Hero @watch="watchDemo" />
 
       <section
         id="product-theater"
@@ -476,7 +415,6 @@ onBeforeUnmount(() => {
 .nav-actions,
 .window-brand,
 .window-dots,
-.hero-actions,
 .demo-status,
 .signal-line,
 .wide-caption {
@@ -578,26 +516,6 @@ input:focus-visible {
   outline-offset: 3px;
 }
 
-.hero {
-  display: grid;
-  min-height: 100svh;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 124px 28px 70px;
-  grid-template-columns: minmax(360px, 0.82fr) minmax(540px, 1.18fr);
-  gap: clamp(38px, 5.8vw, 92px);
-  align-items: center;
-}
-
-.hero-copy {
-  max-width: 620px;
-  text-align: left;
-}
-
-.hero-visual {
-  min-width: 0;
-}
-
 .eyebrow {
   margin: 0 0 18px;
   color: var(--muted);
@@ -605,37 +523,6 @@ input:focus-visible {
   font-weight: 620;
   letter-spacing: 0.055em;
   text-transform: uppercase;
-}
-
-.hero h1 {
-  max-width: 720px;
-  margin: 0;
-  font-size: clamp(54px, 7.4vw, 108px);
-  font-weight: 650;
-  letter-spacing: -0.07em;
-  line-height: 0.91;
-}
-
-.hero h1 span {
-  background: linear-gradient(115deg, #111216 12%, #5b5c62 56%, #b2b3b8 92%);
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-}
-
-.hero-sub {
-  max-width: 610px;
-  margin: 24px 0 24px;
-  color: var(--muted);
-  font-size: clamp(18px, 1.8vw, 24px);
-  font-weight: 440;
-  letter-spacing: -0.03em;
-  line-height: 1.34;
-}
-
-.hero-actions {
-  justify-content: flex-start;
-  gap: 10px;
 }
 
 .watch {
@@ -652,140 +539,6 @@ input:focus-visible {
 
 .watch:hover span {
   transform: translateY(3px);
-}
-
-.hero-note {
-  margin: 19px 0 0;
-  color: var(--quiet);
-  font-size: 12px;
-}
-
-.hero-aperture {
-  position: relative;
-  display: grid;
-  width: min(820px, 100%);
-  margin: 0 0 0 auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  place-items: center;
-  cursor: pointer;
-  isolation: isolate;
-}
-
-.aperture-glow {
-  position: absolute;
-  z-index: -1;
-  inset: 14% 8% -12%;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 45%, rgba(114, 121, 181, 0.18), rgba(114, 121, 181, 0.055) 35%, transparent 70%);
-  filter: blur(42px);
-  transform: scale(0.94);
-  transition: transform 700ms var(--st-ease-out, cubic-bezier(0.22, 1, 0.36, 1)), opacity 500ms ease;
-}
-
-.aperture-window {
-  display: block;
-  width: 100%;
-  overflow: hidden;
-  border: 1px solid rgba(16, 17, 21, 0.18);
-  border-radius: 28px;
-  background: #0c0d10;
-  box-shadow: 0 52px 130px rgba(22, 23, 31, 0.18), 0 12px 38px rgba(22, 23, 31, 0.09);
-  transform: perspective(1200px) rotateX(2.2deg) scale(0.965);
-  transform-origin: center top;
-  transition: transform 700ms var(--st-ease-out, cubic-bezier(0.22, 1, 0.36, 1)), box-shadow 700ms ease;
-}
-
-.hero-aperture:hover .aperture-window,
-.hero-aperture:focus-visible .aperture-window {
-  transform: perspective(1200px) rotateX(0deg) scale(0.982) translateY(-4px);
-  box-shadow: 0 62px 150px rgba(22, 23, 31, 0.22), 0 14px 42px rgba(22, 23, 31, 0.1);
-}
-
-.hero-aperture:hover .aperture-glow,
-.hero-aperture:focus-visible .aperture-glow {
-  opacity: 1;
-  transform: scale(1.04);
-}
-
-.hero-aperture:focus-visible {
-  outline: 3px solid rgba(17, 18, 22, 0.24);
-  outline-offset: 9px;
-  border-radius: 30px;
-}
-
-.aperture-bar {
-  display: flex;
-  min-height: 46px;
-  padding: 0 16px;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  color: #92949b;
-  font-size: 10px;
-  letter-spacing: 0.01em;
-}
-
-.aperture-brand,
-.aperture-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.aperture-brand {
-  color: #e7e8ec;
-  font-weight: 600;
-}
-
-.aperture-brand i {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: #d8d9de;
-  box-shadow: 5px 5px 0 -1px #72747d;
-  transform: rotate(8deg);
-}
-
-.aperture-state i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #8d97ff;
-  box-shadow: 0 0 0 5px rgba(94, 106, 210, 0.12);
-}
-
-.aperture-canvas {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  aspect-ratio: 16 / 9;
-  background: #f8fafb;
-}
-
-.aperture-canvas::after {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 62%, rgba(7, 8, 10, 0.2));
-  content: "";
-  pointer-events: none;
-}
-
-.aperture-product {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  width: 100%;
-  height: 100%;
-}
-
-.aperture-canvas :deep(.mock) {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  aspect-ratio: auto;
 }
 
 .source-card,
@@ -838,65 +591,6 @@ input:focus-visible {
   color: #aab0ff;
   font-size: 9px;
   font-style: normal;
-}
-
-.aperture-sequence {
-  display: grid;
-  padding: 11px 14px 12px;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
-  border-top: 1px solid rgba(255, 255, 255, 0.055);
-  background: #101115;
-}
-
-.aperture-sequence > span {
-  color: #585a62;
-  font-size: 8px;
-  font-weight: 650;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
-  transition: color 350ms ease;
-}
-
-.aperture-sequence > span::before {
-  display: inline-block;
-  width: 4px;
-  height: 4px;
-  margin: 0 5px 1px 0;
-  border-radius: 50%;
-  background: #393b43;
-  content: "";
-  transition: background 350ms ease, box-shadow 350ms ease;
-}
-
-.aperture-sequence > span.active {
-  color: #e5e6ea;
-}
-
-.aperture-sequence > span.active::before {
-  background: #9da5ff;
-  box-shadow: 0 0 0 4px rgba(94, 106, 210, 0.12);
-}
-
-.aperture-caption {
-  display: inline-flex;
-  margin-top: 16px;
-  align-items: center;
-  gap: 10px;
-  color: var(--quiet);
-  font-size: 11px;
-  font-weight: 560;
-  letter-spacing: 0.01em;
-}
-
-.aperture-caption i {
-  font-size: 15px;
-  font-style: normal;
-  transition: transform 180ms ease;
-}
-
-.hero-aperture:hover .aperture-caption i {
-  transform: translateY(3px);
 }
 
 .theater {
@@ -1743,19 +1437,9 @@ form .solid {
 }
 
 @media (max-width: 980px) {
-  .hero,
   .theater-grid,
   .split {
     grid-template-columns: 1fr;
-  }
-
-  .hero {
-    padding-top: 112px;
-  }
-
-  .hero-aperture {
-    width: min(980px, 100%);
-    margin: 8px 0 -118px;
   }
 
   .theater-hint.desktop-hint {
@@ -1917,41 +1601,6 @@ form .solid {
     display: none;
   }
 
-  .hero {
-    min-height: 100svh;
-    padding: 108px 18px 54px;
-    align-items: center;
-  }
-
-  .hero-copy {
-    text-align: left;
-  }
-
-  .hero h1 {
-    font-size: clamp(50px, 15.5vw, 78px);
-    line-height: 0.94;
-  }
-
-  .hero-aperture {
-    width: calc(100vw - 24px);
-    margin-top: 34px;
-    margin-bottom: -102px;
-  }
-
-  .aperture-window {
-    border-radius: 18px;
-    transform: none;
-  }
-
-  .aperture-bar {
-    min-height: 39px;
-    padding-inline: 12px;
-  }
-
-  .aperture-state {
-    display: none;
-  }
-
   .source-card,
   .twin-card {
     min-width: 0;
@@ -1966,32 +1615,6 @@ form .solid {
   .twin-card {
     right: 3%;
     bottom: 5%;
-  }
-
-  .aperture-sequence {
-    padding-inline: 7px;
-    gap: 3px;
-  }
-
-  .aperture-sequence > span {
-    font-size: 6.5px;
-    text-align: center;
-  }
-
-  .aperture-sequence > span::before {
-    display: none;
-  }
-
-  .aperture-caption {
-    align-self: center;
-  }
-
-  .hero-sub {
-    margin-left: 0;
-  }
-
-  .hero-actions {
-    justify-content: flex-start;
   }
 
   .theater {

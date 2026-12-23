@@ -93,6 +93,10 @@ The state is driven by `IntersectionObserver` over scroll beats. No animation li
 
 When `prefers-reduced-motion: reduce` is active, the theater resolves to the final `ready` state. Sticky scrolling, scan loops, pulses, smooth scrolling, and long transforms are disabled. Story copy remains fully readable in normal document flow.
 
+## Hero
+
+The hero makes one claim and proves it beside the claim. A real sample scan wipes into the checked plan and rests where the mismatched shop is visible. The figures under it (billed area, measured area, monthly difference) are calculated from the same sample data as `/demo`; never type them in. Say “possibly unbilled”, because only the lease can settle it. Visitors can drag the divider, and reduced motion starts at the resting position.
+
 ## Story Rhythm
 
 After the theater, use large editorial scenes rather than a feature-card grid:

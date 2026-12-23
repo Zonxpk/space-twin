@@ -27,33 +27,13 @@ test('landing product visuals are code-rendered rather than raster screenshots',
   assert.doesNotMatch(landing, /hero-twin\.jpg|space-twin-screenshot\.png/i);
 });
 
-test('hero is a split copy and product layout using the standalone compact spatial canvas', () => {
-  assert.match(landing, /import SpartialCanvas from ["']\.\.\/components\/SpartialCanvas\.vue["']/);
-  assert.match(landing, /const heroDemo = ref\(["']pdf["']\)/);
-  assert.match(landing, /<SpartialCanvas\s+class=["']aperture-product["'][^>]*:mode=["']heroDemo["'][^>]*\/>/);
-  assert.match(landing, /heroSequenceTimer\s*=\s*window\.setInterval/);
-  assert.match(landing, /class=["']hero-copy["']/);
-  assert.match(landing, /class=["']hero-visual["']/);
-  assert.match(landing, /Map in<br \/>/);
-  assert.match(landing, /<span>Live copy out<\/span>/);
-});
-
-test('standalone SpartialCanvas keeps compact demo tone and the five spatial states', async () => {
-  const spartialCanvas = await readFile(new URL('../src/components/SpartialCanvas.vue', import.meta.url), 'utf8');
-
-  assert.match(spartialCanvas, /mode:\s*\{\s*type:\s*String,\s*default:\s*["']ready["']/);
-  assert.match(spartialCanvas, /Space Twin/i);
-  assert.match(spartialCanvas, /compact-toolbar/);
-  assert.match(spartialCanvas, /Riverside Workspace/);
-  assert.match(spartialCanvas, /Level 03/);
-  assert.match(spartialCanvas, /Source floorplan/);
-  assert.match(spartialCanvas, /Geometry isolated/);
-  assert.match(spartialCanvas, /Spaces resolved/);
-  assert.match(spartialCanvas, /Signals connected/);
-  assert.match(spartialCanvas, /Operational twin/);
-  assert.doesNotMatch(spartialCanvas, /DetailedFloorplanMock/);
-  assert.doesNotMatch(spartialCanvas, /class=["']sidebar["']/);
-  assert.doesNotMatch(spartialCanvas, /class=["']topbar["']/);
+test('hero shows a finding worked out from the sample, not typed in', async () => {
+  const hero = await readFile(new URL('../src/components/Hero.vue', import.meta.url), 'utf8');
+  assert.match(landing, /<Hero\b/);
+  assert.match(hero, /reconcile\(sample/);
+  assert.match(hero, /to=["']\/demo["']/);
+  assert.match(hero, /prefers-reduced-motion/);
+  assert.doesNotMatch(hero, /15,255|91\.9|80\.6/);
 });
 
 test('hero floorplan presentation removes app chrome and preserves demo and full variants', () => {
@@ -65,8 +45,6 @@ test('hero floorplan presentation removes app chrome and preserves demo and full
   assert.doesNotMatch(floorplanMock, /hero-toolbar/);
   assert.match(floorplanMock, /grid-template-rows:minmax\(0,1fr\)/);
   assert.match(floorplanMock, /\.mock\.hero \.content,.mock\.hero\.compact \.content\{padding:0;gap:0\}/);
-  assert.match(landing, /aspect-ratio:\s*16\s*\/\s*9/);
-  assert.match(landing, /\.aperture-product\s*\{[\s\S]*?inset:\s*0/);
 });
 
 test('scripted demo uses isolated product chrome while One workspace keeps the full app presentation', () => {

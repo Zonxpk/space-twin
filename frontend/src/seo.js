@@ -15,8 +15,8 @@ const describe = (page, extra) => ({
 const home = {
   path: "/",
   lang: "en",
-  title: "Space Twin: floor plans that match your rent roll",
-  description: "Space Twin reads a mall floor plan, traces every unit and checks it against the rent roll. Try it on sample plans, with no sign-up.",
+  title: "Space Twin: find unbilled rent in your floor plan",
+  description: "Space Twin measures every shop on a scanned mall plan and checks it against the rent roll. Try it on three sample malls, with no sign-up.",
   heading: "Space Twin",
 };
 const demo = {
