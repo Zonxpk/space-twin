@@ -11,8 +11,6 @@ const props = defineProps({
   selected: { type: String, default: null },
   focus: { type: Object, default: null },
   flagged: { type: Object, required: true },
-  frame: { type: Array, default: null },
-  highlight: { type: String, default: null },
 });
 const emit = defineEmits(["select"]);
 
@@ -47,7 +45,6 @@ function tone({ space, unit }) {
     if (props.step === "measure") return "traced";
     return props.flagged.has(space.id) ? "check" : "linked";
   }
-  if (space.id === props.highlight) return "check";
   if (unit.status === "excluded") return "common";
   if (unit.status === "unlinked") return "check";
   if (props.layer === "area") return unit.raised ? "check" : "none";
@@ -78,7 +75,7 @@ function select(space) {
   <svg
     class="plan"
     :class="`at-${step}`"
-    :viewBox="(frame ?? [0, 0, sample.width, sample.height]).join(' ')"
+    :viewBox="`0 0 ${sample.width} ${sample.height}`"
     role="group"
     :aria-label="`${sample.name}, ${sample.level} floor plan`"
   >

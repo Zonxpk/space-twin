@@ -95,7 +95,15 @@ When `prefers-reduced-motion: reduce` is active, the theater resolves to the fin
 
 ## Hero
 
-The hero makes one claim and proves it beside the claim. A real sample scan wipes into the checked plan and rests where the mismatched shop is visible. The figures under it (billed area, measured area, monthly difference) are calculated from the same sample data as `/demo`; never type them in. Say “possibly unbilled”, because only the lease can settle it. Visitors can drag the divider, and reduced motion starts at the resting position.
+The words sit in the centre and the product sits below them. The plan stays flat and sharp, on a real sample scan. Controls float over it as glass.
+
+- **Strong colour belongs to the shops.** It always means something: shop type, rent or lease left, with a key in the bar. Dashed white means no tenant. Codes and names stay readable without colour.
+- **Blue means selected or next. Red-pink (`#ff3366`) means “look here”.** Use red-pink only for the Space Twin cursor and the unbilled gap.
+- **The gradient is a glimpse.** Soft orange on the left runs to purple-blue on the right, with fine grain, behind the plan only. Keep it near 10 to 20% of the first screen.
+- **Two pieces of glass at most:** the panel and the bar. Keep the tint solid enough for small text.
+- **The hunt has an end.** One problem is already open, the rest wait under pins, and finding them all leads to `/demo`.
+- **The intro lasts under five seconds:** scan, colours, cursor, first problem. Any click skips it. Reduced motion starts at the end.
+- **Figures come from `src/demo/hunt.js`.** Never type them in. Say “possibly unbilled”, because only the lease can settle it. Label the cursor “Space Twin”, never an invented person.
 
 ## Story Rhythm
 
@@ -170,7 +178,7 @@ Desktop keeps a sticky product stage beside the five demo beats, which advance v
 ### Don’t
 - Add an “Ask AI” input or fake chatbot.
 - Use a generic icon-card feature grid.
-- Introduce rainbow gradients or futuristic neon chrome.
+- Introduce rainbow gradients or futuristic neon chrome. The hero glow described above is the one decorative gradient behind content.
 - Generate fake app screenshots.
 - Turn occupancy indigo into general brand decoration.
 - Invent pricing, customer proof, or unsupported integrations.

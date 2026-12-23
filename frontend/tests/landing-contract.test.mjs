@@ -27,13 +27,16 @@ test('landing product visuals are code-rendered rather than raster screenshots',
   assert.doesNotMatch(landing, /hero-twin\.jpg|space-twin-screenshot\.png/i);
 });
 
-test('hero shows a finding worked out from the sample, not typed in', async () => {
-  const hero = await readFile(new URL('../src/components/Hero.vue', import.meta.url), 'utf8');
+test('hero opens the demo and takes its figures from the sample, not typed in', async () => {
+  const [hero, plan] = await Promise.all(
+    ['Hero', 'PlanHunt'].map((name) => readFile(new URL(`../src/components/${name}.vue`, import.meta.url), 'utf8')),
+  );
   assert.match(landing, /<Hero\b/);
-  assert.match(hero, /reconcile\(sample/);
+  assert.match(hero, /<PlanHunt\b/);
   assert.match(hero, /to=["']\/demo["']/);
-  assert.match(hero, /prefers-reduced-motion/);
-  assert.doesNotMatch(hero, /15,255|91\.9|80\.6/);
+  assert.match(hero, /tenants are invented/);
+  assert.match(plan, /prefers-reduced-motion/);
+  assert.doesNotMatch(hero + plan, /15,255|91\.9|80\.6|฿\d/);
 });
 
 test('hero floorplan presentation removes app chrome and preserves demo and full variants', () => {
