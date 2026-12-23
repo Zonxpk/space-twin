@@ -45,7 +45,7 @@ const lens = shallowRef(LENSES[0]);
         <h3>See which leases end next</h3>
         <p>Every shop sits in the month its lease ends.</p>
         <ol class="months">
-          <li v-for="m in calendar.months" :key="m.id">
+          <li v-for="m in calendar.months" :key="m.id" :class="{ none: !m.shops.length }">
             <span>{{ m.name }}<small v-if="m.year">{{ m.year }}</small></span>
             <button v-for="s in m.shops" :key="s.id" type="button" :class="toneOf[s.id]" :aria-pressed="picked === s" @click="picked = s">{{ s.code }}</button>
           </li>
@@ -141,14 +141,19 @@ h3 { font-size: 23px; line-height: 1.15; font-weight: 620; letter-spacing: -0.02
   .grid { gap: 24px; margin-top: 32px; }
   .tile { padding: 28px 20px; border-radius: 24px; }
   h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.02em; }
-  .months { gap: 6px 4px; }
   .lens { margin: 20px 0; }
   .colour ul { gap: 8px 16px; margin-top: 18px; }
-  .months { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .months li { min-height: 124px; }
+  .months { grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 24px 0; }
+  .months li { flex-direction: row; align-items: center; gap: 8px; min-height: 0; padding: 8px 8px 8px 16px; border-radius: 14px; }
+  .months li.none { display: none; }
+  .months span { height: auto; margin-right: auto; font-size: 15px; }
+  .months small { display: inline; margin-left: 5px; font-size: 13px; }
+  .months button { min-width: 60px; font-size: 14px; }
   .months button, .lens button { min-height: 44px; }
   .rent :deep(dd) { font-size: 16px; }
-  .rent :deep(dl) { grid-template-columns: repeat(3, auto); justify-content: space-between; }
+  .rent :deep(dl) { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .rent :deep(dl div) { display: flex; align-items: baseline; justify-content: space-between; }
+  .rent :deep(dt) { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { .months button { transition: none; } }
 </style>
