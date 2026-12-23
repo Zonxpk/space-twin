@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import StatusGlyph from "./StatusGlyph.vue";
+import { sharedStart } from "../demo/hunt.js";
 
 const props = defineProps({
   sample: { type: Object, required: true },
@@ -16,22 +17,32 @@ const props = defineProps({
   strip: { type: Object, default: null },
   pins: { type: Array, default: () => [] },
   live: { type: Boolean, default: true },
+  /** On a phone, drop the letter most codes share while the plan is small: G-05 becomes 05. */
+  brief: { type: Boolean, default: false },
 });
 const emit = defineEmits(["pick", "pin"]);
 
 const svg = ref(null);
 const width = ref(1080);
+const phone = ref(false);
 /** Drawing units per screen pixel. Text and pins grow with it so they stay readable on a phone. */
 const u = computed(() => props.frame[2] / width.value);
 const k = computed(() => Math.max(1, u.value / 2.6));
 const size = computed(() => ({ code: Math.max(38, 11.5 * u.value), small: Math.max(30, 11 * u.value), name: Math.max(25, 10.5 * u.value) }));
+
+const tiny = computed(() => props.brief && phone.value && k.value > 1.4);
+const start = computed(() => (tiny.value ? sharedStart(props.shops.map((s) => s.code)) : ""));
+function codeOf({ code }) {
+  if (code === "Unread label") return "?";
+  return code.startsWith(start.value) ? code.slice(start.value.length) : code;
+}
 
 const points = (polygon) => polygon.map((p) => p.join(",")).join(" ");
 const isKiosk = ({ bounds: [, y0, , y1] }) => y1 - y0 < 100;
 
 function lines({ name, bounds: [x0, y0, x1, y1] }) {
   if (!name || u.value > 3.2 || x1 - x0 < 160 || y1 - y0 < 200) return [];
-  if (name.length * size.value.name * 0.52 < x1 - x0 - 10) return [name];
+  if (name.length * size.value.name * 0.52 < x1 - x0 - (props.brief && phone.value ? 50 : 10)) return [name];
   const words = name.split(" ");
   return [words.slice(0, -1).join(" "), words.at(-1)];
 }
@@ -44,8 +55,8 @@ const drawn = computed(() => {
     const mine = props.pins.filter((p) => p.shop === shop.id).length;
     const text = lines(shop);
     const at = { x: (x0 + x1) / 2, y: shop.labelAt || shop.polygon.length > 5 ? y0 + (y1 - y0) * 0.34 : (y0 + y1) / 2, anchor: "middle" };
-    if (kiosk && !roomy) Object.assign(at, mine ? { x: x0 - 14, anchor: "end" } : { x: x1 + 14, anchor: "start" });
-    else if (y1 - y0 > 200 && (mine > 1 || (mine && !roomy))) at.y = y0 + (y1 - y0) * (text.length ? 0.7 : 0.8);
+    if (kiosk && !roomy) Object.assign(at, mine || (tiny.value && x0 < props.frame[0] + props.frame[2] / 2) ? { x: x0 - 14, anchor: "end" } : { x: x1 + 14, anchor: "start" });
+    else if (y1 - y0 > 200 && (mine > 1 || (mine && !roomy))) at.y = y0 + (y1 - y0) * (text.length ? 0.7 : tiny.value && mine > 1 ? 0.88 : 0.8);
     return {
       ...shop,
       shop,
@@ -67,7 +78,7 @@ const placedPins = computed(() => {
     const [x0, y0, x1, y1] = shop.bounds;
     const n = k.value;
     if (isKiosk(shop)) return [{ ...pin, x: x1 + 38 * n - 30, y: y0 - 14 + (n - 1) * 24 }];
-    if (y1 - y0 < 200) return [{ ...pin, x: x1 - 24 * n, y: y0 - 8 * n }];
+    if (y1 - y0 < 200) return [{ ...pin, x: tiny.value ? x0 : x1 - 24 * n, y: y0 - (tiny.value ? 12 : 8) * n }];
     return [{ ...pin, x: x0 + 42 * n, y: y0 + (42 + nth * 68) * n }];
   });
 });
@@ -88,7 +99,12 @@ async function step(event) {
 
 let watcher;
 onMounted(() => {
-  watcher = new ResizeObserver(([entry]) => { width.value = entry.contentRect.width || width.value; });
+  const media = window.matchMedia("(max-width: 700px)");
+  phone.value = media.matches;
+  watcher = new ResizeObserver(([entry]) => {
+    width.value = entry.contentRect.width || width.value;
+    phone.value = media.matches;
+  });
   watcher.observe(svg.value);
   width.value = svg.value.clientWidth || width.value;
 });
@@ -126,7 +142,7 @@ onBeforeUnmount(() => watcher?.disconnect());
       <polygon :class="d.tones[lens]" :points="d.points" />
       <rect v-if="strip && d.id === selected" class="strip" v-bind="strip" />
       <template v-if="!unread.has(d.id)">
-        <text class="code" :style="{ fontSize: `${d.lines.length || (k > 1.4 && !d.kiosk) ? size.code : size.small}px`, textAnchor: d.at.anchor }" :x="d.at.x" :y="d.lines.length ? d.at.y : d.at.y + size.small * 0.36">{{ d.code === "Unread label" ? "?" : d.code }}</text>
+        <text class="code" :style="{ fontSize: `${d.lines.length || (k > 1.4 && !d.kiosk) ? size.code : size.small}px`, textAnchor: d.at.anchor }" :x="d.at.x" :y="d.lines.length ? d.at.y : d.at.y + size.small * 0.36">{{ codeOf(d) }}</text>
         <text v-for="(line, i) in d.lines" :key="line" class="name" :style="{ fontSize: `${size.name}px` }" :x="d.at.x" :y="d.at.y + size.name * (1.48 + i * 1.2)">{{ line }}</text>
       </template>
     </g>

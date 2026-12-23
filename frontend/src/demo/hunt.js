@@ -2,6 +2,11 @@ import { describeUnit, readSpaces, reconcile } from "./plan.js";
 
 export const baht = (n) => `฿${Math.round(n).toLocaleString("en-US")}`;
 export const sqm = (n) => `${n} sqm`;
+/** The letter most codes on a floor start with, such as "G-". A small plan leaves it out. */
+export function sharedStart(codes) {
+  const starts = codes.map((c) => c.match(/^[A-Z]+-(?=\d)/)?.[0]).filter(Boolean);
+  return starts.find((a) => starts.filter((b) => b === a).length > codes.length / 2) ?? "";
+}
 export const months = (n) => `${n} ${n === 1 ? "month" : "months"}`;
 
 const TYPES = {

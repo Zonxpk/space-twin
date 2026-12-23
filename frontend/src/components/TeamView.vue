@@ -39,7 +39,7 @@ const over = ref(null);
       <div class="show">
         <p class="line">{{ team.line }}</p>
         <div class="both">
-          <ShopPlan :sample="sample" :shops="shops" :halls="halls" :frame="frame" lens="type" :selected="over" :pins="shownPins" :live="false" />
+          <ShopPlan :sample="sample" :shops="shops" :halls="halls" :frame="frame" lens="type" :selected="over" :pins="shownPins" :live="false" brief />
           <ul :key="team.id">
             <li v-for="c in jobs.slice(0, SHOWN)" :key="c.id" @pointerenter="over = c.shop" @pointerleave="over = null">
               <b :class="toneOf[c.shop] ?? 'empty'">{{ c.code }}</b>
@@ -83,11 +83,16 @@ li p { margin-top: 3px; font-size: 13px; line-height: 1.4; color: #55556c; }
   .names { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .both { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 }
-@media (max-width: 560px) {
-  .teams { padding: 72px 16px 24px; }
+@media (max-width: 700px) {
+  .teams { padding: var(--phone-above) var(--phone-gutter) 0; }
+  h2 { font: var(--phone-head); letter-spacing: -0.03em; }
+  .view { gap: 16px; margin-top: 32px; }
   button { padding: 11px 12px; font-size: 16px; }
-  .show { padding: 18px 12px 14px; border-radius: 22px; }
-  .line { padding: 0 4px; font-size: 20px; }
+  .show { padding: 28px 20px; border-radius: 24px; }
+  .line { font-size: 20px; line-height: 1.25; letter-spacing: -0.02em; }
+  .both { gap: 24px; }
+  .both ul { gap: 12px; }
+  li:not(.more) { padding: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { li { animation: none; } button { transition: none; } }
 </style>

@@ -16,7 +16,11 @@ const traced = [...shops.map((s) => s.polygon), ...halls];
 const room = shops.filter((s) => s.split).sort((a, b) => b.area - a.area)[0];
 const WIDE = [40, 166, 1920, 1120];
 const FIT = [80, 176, 1840, 1056];
-const CLOSE = [1000, 574];
+const CLOSE = [940, 539.5];
+/** Scan paper left around the building up close, so a corner on its edge can still be held. */
+const EDGE = 50;
+/** The close view sits a little low, so the area tag under the shop stays in it. */
+const TAG = 20;
 
 const lens = ref(LENSES[0]);
 const found = reactive(new Set([hunt[0].id]));
@@ -103,7 +107,7 @@ function show(shop, instant) {
   if (zoomed.value) {
     const [x, y] = centre(shop);
     const [w, h] = CLOSE;
-    goal = [clamp(x - w / 2, FIT[0], FIT[0] + FIT[2] - w), clamp(y - h / 2, FIT[1], FIT[1] + FIT[3] - h), w, h];
+    goal = [clamp(x - w / 2, FIT[0] - EDGE, FIT[0] + FIT[2] + EDGE - w), clamp(y - h / 2 + TAG, FIT[1] - EDGE, FIT[1] + FIT[3] + EDGE - h), w, h];
   }
   const from = frame.value;
   if (instant || still()) return (frame.value = goal);
@@ -281,14 +285,27 @@ const splitter = ref(null);
 const next = ref(null);
 /** The handle goes away with the wall, so focus moves to the button that brings it back. */
 async function toggleSplit() {
-  if (cut.value === null) return split();
+  if (cut.value === null) {
+    if (narrow.value) show(current.value);
+    return split();
+  }
   join();
   await nextTick();
   splitter.value?.focus({ preventScroll: true });
 }
 
+/** On a phone the corners only show up close. Going closer keeps every wall that was moved. */
+function closer() {
+  guided.value = false;
+  show(current.value);
+}
+
 function pick(shop) {
   stopPlaying();
+  if (narrow.value && (shop.of ?? shop.id) === selected.value.id) {
+    if (shop.of) half.value = shop.id;
+    return closer();
+  }
   if (shop.of) return (half.value = shop.id);
   guided.value = false;
   join();
@@ -305,6 +322,7 @@ function pickNext() {
   pick(shop);
   guide.value = shop;
   guided.value = true;
+  if (narrow.value) sheet.value.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
 }
 
 let media;
@@ -334,10 +352,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="root" class="hunt" :class="[`is-${phase}`, { playing }]" @pointerdown.capture="stopPlaying" @keydown.capture="stopPlaying">
+  <div ref="root" class="hunt" :class="[`is-${phase}`, { playing, zoomed }]" @pointerdown.capture="stopPlaying" @keydown.capture="stopPlaying">
     <div class="glow" aria-hidden="true" />
     <div ref="sheet" class="sheet">
-      <ShopPlan :sample="sample" :shops="shown" :halls="plan.halls" :under="moved ? traced : []" :frame="frame" :lens="lens.id" :selected="halves ? (half ?? halves.parts[0].id) : selected.id" :unread="unread" :strip="phase === 'ready' ? gap : null" :pins="pins" @pick="pick" @pin="pick(hunt.find((s) => s.id === $event.shop))">
+      <ShopPlan :sample="sample" :shops="shown" :halls="plan.halls" :under="moved ? traced : []" :frame="frame" :lens="lens.id" :selected="halves ? (half ?? halves.parts[0].id) : selected.id" :unread="unread" :strip="phase === 'ready' ? gap : null" :pins="pins" brief @pick="pick" @pin="pick(hunt.find((s) => s.id === $event.shop))">
         <template #default="{ k }">
           <g v-if="phase === 'ready'" :key="selected.id" class="mark">
             <g v-for="(part, n) in outlined" :key="part.id" class="part">
@@ -405,13 +423,13 @@ onBeforeUnmount(() => {
           </g>
         </template>
       </ShopPlan>
-      <button v-if="zoomed" class="whole" type="button" @click="show(null)">Whole plan</button>
       <div v-show="guided" class="cursor" :class="{ pressed }" :style="cursor" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M3 2l18 8-8 3-3 8z" /></svg>
         <b>{{ !playing && guide === room ? "Your turn" : "Space Twin" }}</b>
         <i v-if="pressed" class="ripple" />
       </div>
     </div>
+    <button class="whole" type="button" @click="zoomed ? show(null) : closer()">{{ zoomed ? "Whole plan" : "Move the walls" }}</button>
 
     <section class="glass panel" :class="{ aside }" aria-label="Selected shop">
       <div :aria-live="playing || pulling ? 'off' : 'polite'">
@@ -494,7 +512,7 @@ h2, p, dl, dd, ul { margin: 0; padding: 0; }
 .size-text { fill: #fff; text-anchor: middle; font-size: 29px; font-weight: 600; }
 @keyframes appear { from { opacity: 0; } }
 
-.whole { position: absolute; left: 8px; top: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.whole { display: none; }
 
 .cursor { position: absolute; pointer-events: none; transition: left 700ms cubic-bezier(0.3, 0.9, 0.3, 1), top 700ms cubic-bezier(0.3, 0.9, 0.3, 1); }
 .playing .cursor { transition: none; }
@@ -557,14 +575,25 @@ h2, p, dl, dd, ul { margin: 0; padding: 0; }
   .bar ul { padding-left: 13px; border: 0; }
 }
 @media (max-width: 700px) {
-  .hunt { display: grid; gap: 12px; margin: 0 16px; }
-  .sheet { margin: 0 -8px; }
+  .hunt { display: grid; margin: 0 var(--phone-gutter); }
+  .sheet { scroll-margin-top: 16px; }
+  .hunt:not(.zoomed) .part > :not(:first-child), .hunt:not(.zoomed) :is(.pull, .fixed) { display: none; }
+  .pull .reach { x: -59px; y: -59px; width: 118px; height: 118px; }
+  .whole { position: relative; display: block; justify-self: center; min-height: 44px; margin-top: 16px; padding: 0 20px; border: 0; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px rgba(23, 23, 43, 0.1), 0 6px 18px -6px rgba(50, 28, 110, 0.35); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
   .cursor b { display: none; }
   .cursor svg { width: 23px; height: 23px; }
-  .panel, .panel.aside { position: static; order: 1; width: auto; min-height: 0; transform: none; }
-  .bar { position: static; order: 2; align-items: stretch; gap: 12px; width: auto; max-width: none; margin: 0; padding: 7px 7px 14px; }
-  .lenses button { flex: 1; padding: 12px 4px; }
-  .bar ul { padding: 0 9px; border: 0; }
+  .panel, .panel.aside { position: static; order: 2; width: auto; min-height: 0; margin-top: 32px; padding: 24px 20px; transform: none; }
+  .panel dl { margin-top: 16px; font-size: 15px; }
+  .panel dl div { padding: 6px 0; }
+  .bars { margin-top: 12px; }
+  .value { margin-top: 20px; }
+  .panel > div:first-child { margin-bottom: 24px; }
+  .next, .next.cut { min-height: 50px; }
+  .next.cut + .next { margin-top: 12px; }
+  .tray { margin-top: 20px; }
+  .bar { position: static; order: 1; width: auto; max-width: none; margin: 20px 0 0; padding: 0; background: none; backdrop-filter: none; box-shadow: none; }
+  .lenses { display: none; }
+  .bar ul { justify-content: center; gap: 8px 16px; padding: 0; font-weight: 500; }
 }
 @media (prefers-reduced-motion: reduce) {
   .glow::before, .mark, .land { animation: none; }

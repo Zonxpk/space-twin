@@ -33,5 +33,9 @@ summary:hover { color: #2340d8; }
 summary:focus-visible { outline: 3px solid #2b4dff; outline-offset: 2px; border-radius: 8px; }
 p { max-width: 58ch; margin: 0; padding: 0 40px 24px 0; font-size: 17px; line-height: 1.5; color: #45455a; }
 @media (max-width: 860px) { .questions { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 72px 16px 80px; } summary { font-size: 18px; } }
+@media (max-width: 700px) {
+  .questions { padding: var(--phone-above) var(--phone-gutter) 0; }
+  h2 { font: var(--phone-head); letter-spacing: -0.03em; }
+}
 @media (prefers-reduced-motion: reduce) { summary::after { transition: none; } }
 </style>

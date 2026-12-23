@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import ShopPlan from "./ShopPlan.vue";
 import StatusGlyph from "./StatusGlyph.vue";
 import { COLUMNS, buildCards, layOut, pinsFor } from "../demo/board.js";
-import { LENSES, buildHunt } from "../demo/hunt.js";
+import { LENSES, buildHunt, sharedStart } from "../demo/hunt.js";
 import { readSpaces } from "../demo/plan.js";
 
 const props = defineProps({ sample: { type: Object, required: true } });
@@ -12,6 +12,7 @@ const { shops, halls, hunt } = buildHunt(props.sample);
 const cards = buildCards(props.sample);
 const lettable = readSpaces(props.sample).filter((s) => s.lettable);
 const read = lettable.filter((s) => s.label).length;
+const start = sharedStart(shops.map((s) => s.code));
 const count = (type) => cards.filter((c) => c.type === type).length;
 const costly = hunt[0];
 
@@ -100,7 +101,7 @@ onBeforeUnmount(() => observer?.disconnect());
     <div class="track">
       <figure class="scene" :class="`at-${active}`">
         <div class="paper">
-          <ShopPlan :sample="sample" :shops="shops" :halls="halls" :frame="FRAME" :lens="lens.id" :unread="unread" :pins="pins" :live="false">
+          <ShopPlan :sample="sample" :shops="shops" :halls="halls" :frame="FRAME" :lens="lens.id" :unread="unread" :pins="pins" :live="false" brief>
             <template #default="{ k }">
               <g v-if="active === 'scan'" class="tokens">
                 <rect v-for="([x, y, w, h], i) in tokens" :key="i" :x="x - 6" :y="y - 5" :width="w + 12" :height="h + 10" rx="5" :style="{ animationDelay: `${i * 16}ms` }" />
@@ -118,7 +119,7 @@ onBeforeUnmount(() => observer?.disconnect());
           <div v-for="c in COLUMNS" :key="c.id" :class="{ quiet: !board }">
             <p><svg viewBox="-35 -35 70 70"><StatusGlyph :status="c.id" /></svg><span>{{ c.short ?? c.name }}</span></p>
             <ul>
-              <li v-for="card in board?.[c.id]" :key="card.id" :data-chip="card.id" :data-shop-id="card.shop" :class="tone[card.shop]">{{ card.code }}</li>
+              <li v-for="card in board?.[c.id]" :key="card.id" :data-chip="card.id" :data-shop-id="card.shop" :class="tone[card.shop]"><span v-if="card.code.startsWith(start)">{{ start }}</span>{{ card.code.startsWith(start) ? card.code.slice(start.length) : card.code }}</li>
             </ul>
           </div>
         </div>
@@ -183,6 +184,22 @@ ol p:last-child { font-size: 18px; line-height: 1.5; text-wrap: pretty; }
   .strip li { padding: 2px 4px; border-radius: 5px; font-size: 11.5px; }
   ol > li { justify-content: flex-start; min-height: 46svh; padding: 28px 8px 0; }
   ol > li:last-child { min-height: 0; padding-bottom: 48px; }
+}
+@media (max-width: 700px) {
+  .story { padding: var(--phone-above) var(--phone-gutter) 0; }
+  h2 { font: var(--phone-head); letter-spacing: -0.03em; }
+  .scene { margin: 28px calc(var(--phone-gutter) * -1) 0; padding: 12px var(--phone-gutter) 14px; }
+  .strip { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 12px; }
+  .strip > div { display: flex; align-items: center; gap: 8px; min-height: 0; height: 32px; padding: 0; border-radius: 0; background: none; }
+  .strip > div + div { border-top: 1px solid rgba(23, 23, 43, 0.12); }
+  .strip p { flex: none; width: 82px; gap: 6px; font-size: 13px; }
+  .strip svg { width: 16px; height: 16px; }
+  .strip ul { flex-wrap: nowrap; gap: 4px; margin: 0; }
+  .strip li { padding: 2px 4px; font-size: 12px; line-height: 18px; }
+  .strip li span { display: none; }
+  ol > li { padding: 28px 0 0; }
+  h3 { margin: 6px 0 10px; font-size: 22px; line-height: 1.2; letter-spacing: -0.025em; }
+  ol p:last-child { font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tokens rect, .mark { animation: none; }

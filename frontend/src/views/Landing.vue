@@ -62,6 +62,10 @@ function showStory() {
   --paper: var(--st-paper, #ffffff);
   --ink: var(--st-ink, #0b0b0f);
   --muted: var(--st-muted, #6e6e73);
+  /* The phone layout, up to 700px: one side margin, one gap above each section and one heading size. */
+  --phone-gutter: 20px;
+  --phone-above: 104px;
+  --phone-head: 600 28px/1.15 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   min-height: 100vh;
   overflow-x: clip;
   background: var(--paper);
@@ -240,10 +244,36 @@ function showStory() {
     display: none;
   }
 
-  .finish {
-    padding: 84px 20px 100px;
+}
+
+@media (max-width: 700px) {
+  .bar {
+    padding: 18px var(--phone-gutter);
   }
 
+  .solid.compact {
+    min-height: 44px;
+    margin-block: -4px;
+  }
+
+  .finish {
+    padding: var(--phone-above) var(--phone-gutter) 112px;
+  }
+
+  .finish h2 {
+    font: var(--phone-head);
+    letter-spacing: -0.03em;
+  }
+
+  .finish p {
+    margin: 14px 0 28px;
+    font-size: 17px;
+  }
+
+  .finish div {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

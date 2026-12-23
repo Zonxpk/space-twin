@@ -19,6 +19,8 @@ const toneOf = Object.fromEntries(shops.map((s) => [s.id, s.tones.lease]));
 const calendar = leaseMonths(facts);
 const first = calendar.months.find((m) => m.shops.length).shops[0];
 const picked = shallowRef(first);
+const last = calendar.months.at(-1);
+const period = `${calendar.months[0].name} ${calendar.months[0].year} to ${last.name} ${calendar.months.findLast((m) => m.year).year}`;
 
 const renewal = facts.get(cards.find((c) => c.type === "renew" && !facts.get(c.shop).kiosk).shop);
 
@@ -44,6 +46,7 @@ const lens = shallowRef(LENSES[0]);
       <article class="tile lease">
         <h3>See which leases end next</h3>
         <p>Every shop sits in the month its lease ends.</p>
+        <p class="span" aria-hidden="true">{{ period }}</p>
         <ol class="months">
           <li v-for="m in calendar.months" :key="m.id">
             <span>{{ m.name }}<small v-if="m.year">{{ m.year }}</small></span>
@@ -71,7 +74,7 @@ const lens = shallowRef(LENSES[0]);
         <div class="lens" role="group" aria-label="Colour the plan by">
           <button v-for="l in LENSES" :key="l.id" type="button" :aria-pressed="lens === l" @click="lens = l">{{ l.name }}</button>
         </div>
-        <ShopPlan :sample="sample" :shops="shops" :halls="halls" :frame="frame" :lens="lens.id" :live="false" />
+        <ShopPlan :sample="sample" :shops="shops" :halls="halls" :frame="frame" :lens="lens.id" :live="false" brief />
         <ul>
           <li v-for="k in lens.key" :key="k.name"><i :class="k.tone" />{{ k.name }}</li>
         </ul>
@@ -98,6 +101,7 @@ header p { margin-top: 18px; font-size: 19px; line-height: 1.45; color: #45455a;
 h3 { font-size: 23px; line-height: 1.15; font-weight: 620; letter-spacing: -0.028em; text-wrap: balance; }
 .tile > p { margin-top: 6px; font-size: 15px; line-height: 1.45; color: #45455a; }
 
+.span { display: none; }
 .months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; margin: 24px 0 18px; }
 .months li { display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: 5px; min-height: 136px; padding: 5px 4px; border-radius: 11px; background: #fff; }
 .months span { height: 32px; font-size: 12px; line-height: 1.25; font-weight: 600; text-align: center; color: #55556c; }
@@ -134,14 +138,32 @@ h3 { font-size: 23px; line-height: 1.15; font-weight: 620; letter-spacing: -0.02
 @keyframes rise { from { opacity: 0.2; transform: translateY(44px); } }
 @media (max-width: 1180px) and (min-width: 981px) { .months { grid-template-columns: repeat(6, minmax(0, 1fr)); } .months li { min-height: 118px; } .rent :deep(dd) { font-size: 16px; } .rent :deep(.desk) { margin-block: auto; } }
 @media (max-width: 980px) { .lease, .colour, .rent, .past { grid-column: 1 / -1; } }
-@media (max-width: 560px) {
-  .tools { padding: 72px 16px 24px; }
-  .grid { gap: 12px; margin-top: 30px; }
-  .tile { padding: 20px 16px; border-radius: 22px; }
-  .months { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .months li { min-height: 124px; }
-  .months button, .lens button { min-height: 44px; }
+@media (max-width: 700px) {
+  .tools { padding: var(--phone-above) var(--phone-gutter) 0; }
+  h2 { font: var(--phone-head); letter-spacing: -0.03em; }
+  header p { margin-top: 12px; font-size: 17px; }
+  .grid { gap: 24px; margin-top: 32px; }
+  .tile { padding: 28px 20px; border-radius: 24px; }
+  h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.02em; }
+  .lens { margin: 20px 0; }
+  .colour ul { gap: 8px 16px; margin-top: 18px; }
+  .tile > .span { position: relative; display: block; margin-top: 28px; padding: 13px 12px 9px; border-radius: 14px 14px 0 0; background: var(--ink); color: #fff; font-size: 14px; line-height: 1.3; font-weight: 650; text-align: center; }
+  .span::before, .span::after { content: ""; position: absolute; top: -7px; width: 7px; height: 15px; border-radius: 4px; background: #a9a6c6; box-shadow: 0 0 0 2px #f3f2fa; }
+  .span::before { left: 24%; }
+  .span::after { right: 24%; }
+  .months { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: 0 0 18px; padding: 1px; overflow: hidden; border-radius: 0 0 14px 14px; background: #d9d7e6; }
+  .months li { flex-flow: row wrap; place-content: flex-start center; gap: 4px 2px; min-height: 62px; padding: 5px 1px 6px; border-radius: 0; }
+  .months span { flex: 0 0 100%; box-sizing: border-box; height: auto; padding-left: 5px; font-size: 12px; text-align: left; }
+  .months small { display: inline; margin-left: 3px; }
+  .months button { position: relative; width: calc(50% - 1px); max-width: 34px; min-height: 0; aspect-ratio: 1; border-radius: 50%; font-size: 10.5px; letter-spacing: -0.03em; }
+  .months button::after { content: ""; position: absolute; inset: -6px -1px; }
+  .months button:focus-visible { outline-offset: -3px; }
+  .months button[aria-pressed="true"] { box-shadow: inset 0 0 0 2.5px var(--blue); }
+  .lens button { min-height: 44px; }
   .rent :deep(dd) { font-size: 16px; }
+  .rent :deep(dl) { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .rent :deep(dl div) { display: flex; align-items: baseline; justify-content: space-between; }
+  .rent :deep(dt) { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { .months button { transition: none; } }
 </style>
